@@ -200,6 +200,44 @@
     "রিফ্রেশ করা যায়নি: ":"Could not refresh: ",
     "Supabase config.js পাওয়া যায়নি।":"Supabase config.js not found."
   });
+  Object.assign(translations,{
+    "কুপন ব্যবহার হয়নি":"No coupon used",
+    "কুরিয়ার স্ট্যাটাস (যেমন: Pending, In Transit)":"Courier status (e.g. Pending, In Transit)",
+    "কুপন: ":"Coupon: ",
+    " · ছাড় ":" · Discount ",
+    " টি বিক্রি":" sold",
+    "টি বিক্রি":" sold",
+    "টি অর্ডার":" orders",
+    "টি পণ্য":" products",
+    "টি মডেল":" models",
+    "টি ছবি":" images",
+    "বাদ দিন":"Remove",
+    "নির্বাচিত ছবি Edit করুন":"Edit selected image",
+    "এখনো কোনো ছবি নেই":"No images yet",
+    "কোনো অর্ডার নেই":"No orders",
+    "কোনো কাস্টমার পাওয়া যায়নি":"No customers found",
+    "এই সময়ের মধ্যে কোনো বিক্রির তথ্য নেই।":"No sales data for this period.",
+    "ক্যাটাগরি নেই":"No categories",
+    "কোনো পণ্য নেই":"No products",
+    "অর্ডারের তথ্য থেকে কাস্টমার তালিকা":"Customer list based on order information",
+    "নাম বা ফোন দিয়ে খুঁজুন...":"Search by name or phone...",
+    "সর্বাধিক বিক্রি হওয়া পণ্য":"Best-Selling Products",
+    "সর্বোচ্চ ব্যবহার":"Maximum Uses",
+    "ছাড়ের পরিমাণ":"Discount Amount",
+    "ব্যবহারের সংখ্যা":"Usage Count",
+    "সক্রিয় অবস্থা":"Active Status",
+    "অর্ডার তারিখ":"Order Date",
+    "ডেলিভারি ঠিকানা":"Delivery Address",
+    "কাস্টমার ফোন":"Customer Phone",
+    "পেমেন্টের অবস্থা":"Payment Status",
+    "অর্ডার আপডেট করুন":"Update Order",
+    "অর্ডার বাতিল করুন":"Cancel Order",
+    "অর্ডার নিশ্চিত করুন":"Confirm Order",
+    "কুরিয়ার তথ্য":"Courier Information",
+    "ট্র্যাকিং কোড":"Tracking Code",
+    "কনসাইনমেন্ট আইডি":"Consignment ID",
+    "স্ট্যাটাস আপডেট":"Update Status"
+  });
   const reverse=Object.fromEntries(Object.entries(translations).map(([bn,en])=>[en,bn]));
   const maps={bn:reverse,en:translations};
   let current="bn",observer=null,queued=false;
