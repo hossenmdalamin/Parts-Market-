@@ -115,7 +115,7 @@
     if(!document.body||document.getElementById("pmLanguageSwitcher"))return;
     const wrap=document.createElement("div");wrap.id="pmLanguageSwitcher";wrap.setAttribute("role","group");wrap.setAttribute("aria-label","Language");
     wrap.innerHTML='<button type="button" id="pmLanguageBn" aria-pressed="true">বাংলা</button><span aria-hidden="true"></span><button type="button" id="pmLanguageEn" aria-pressed="false">EN</button>';
-    const host=document.querySelector(".topline")||document.body;host.appendChild(wrap);
+    const host=document.querySelector(".topline");if(host)host.appendChild(wrap);else{wrap.classList.add("pm-language-floating");document.body.appendChild(wrap);}
     wrap.querySelector("#pmLanguageBn").addEventListener("click",()=>apply("bn"));
     wrap.querySelector("#pmLanguageEn").addEventListener("click",()=>apply("en"));
     let saved="bn";try{saved=localStorage.getItem(KEY)||"bn"}catch(e){}
