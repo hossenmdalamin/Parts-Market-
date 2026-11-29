@@ -277,7 +277,8 @@ async function saveBikeSelectorModel(e){
   const {error}=await db.from("bike_models").update({name,brand}).eq("id",id);
   if(error){$("bikeModelInlineMessage").textContent="আপডেট হয়নি: "+error.message;return}
  }
- resetBikeInlineModelForm();await refreshBikeSelectorData();$("bikeModelInlineMessage").textContent="Bike Model সেভ হয়েছে।";
+ if(id&&$("bikeFilter").value){const prior=bikeSelectorModels.find(x=>String(x.id)===String(id));if(prior&&prior.name!==name&&$("bikeFilter").value===prior.name)$("bikeFilter").value=name}
+ resetBikeInlineModelForm();await loadProducts();$("bikeModelInlineMessage").textContent="Bike Model সেভ হয়েছে।";
 }
 async function deleteBikeSelectorModel(id){
  const model=bikeSelectorModels.find(x=>String(x.id)===String(id));if(!model||!confirm('"'+model.name+'" মুছে ফেলবেন? সংশ্লিষ্ট পণ্যের Compatibility থেকে শুধু এই মডেলটি সরানো হবে।'))return;
@@ -285,7 +286,7 @@ async function deleteBikeSelectorModel(id){
  const {error}=await db.from("bike_models").delete().eq("id",id);
  if(error){toast("মডেল ডিলিট হয়নি: "+error.message);return}
  if($("bikeFilter").value===model.name){$("bikeFilter").value="";$("bikeSelectorCurrent").textContent="সব বাইকের পার্টস"}
- await refreshBikeSelectorData();renderProducts();toast("Bike Model মুছে ফেলা হয়েছে।");
+ await loadProducts();toast("Bike Model মুছে ফেলা হয়েছে।");
 }
 function toggleWishlist(id){
  const key=String(id);
