@@ -238,6 +238,20 @@
     "কনসাইনমেন্ট আইডি":"Consignment ID",
     "স্ট্যাটাস আপডেট":"Update Status"
   });
+  Object.assign(translations,{
+    "স্টক ":"Stock ",
+    " বাদ দিন":" Remove",
+    " মুছে ফেলবেন? পণ্যের অন্য তথ্য ও অন্য মডেল অক্ষত থাকবে; শুধু এই Compatibility নামটি সরানো হবে।":"? Other product details and bike models will remain unchanged; only this compatibility name will be removed.",
+    " · ব্যবহার ":" · Uses ",
+    " · বাইক: ":" · Bike: ",
+    " এবং এর ":" and its ",
+    " ক্যাটাগরি মুছবেন? সংশ্লিষ্ট পণ্য Uncategorized হবে; কোনো পণ্য ডিলিট হবে না।":" category? Related products will become Uncategorized; no products will be deleted.",
+    "যেমন: Red":"Example: Red",
+    "খালি রাখলে মূল দাম":"Leave blank to use the main price",
+    "খালি রাখলে মূল স্টক":"Leave blank to use the main stock",
+    "অর্ডার #":"Order #",
+    ") স্থায়ীভাবে মুছে ফেলতে চান? এই অর্ডারের পণ্যের বিস্তারিতও মুছে যাবে।":") permanently? The product details for this order will also be deleted."
+  });
   const reverse=Object.fromEntries(Object.entries(translations).map(([bn,en])=>[en,bn]));
   const maps={bn:reverse,en:translations};
   let current="bn",observer=null,queued=false;
