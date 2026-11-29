@@ -104,7 +104,7 @@
     });
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
     for(const n of nodes){const v=translateValue(n.nodeValue,current);if(v!==n.nodeValue)n.nodeValue=v}
-    const attrs=["placeholder","title","aria-label","alt"];
+    const attrs=["placeholder","title","aria-label","alt","value"];
     const els=root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");
     for(const el of els)for(const a of attrs){if(el.hasAttribute?.(a)){const v=translateValue(el.getAttribute(a),current);if(v!==el.getAttribute(a))el.setAttribute(a,v)}}
   }
