@@ -129,6 +129,38 @@ async function deleteCategory(name){
    toast("ক্যাটাগরি মুছে ফেলা হয়েছে। পণ্য All Products-এ থাকবে।");await refreshCategoryManager();await loadProducts();
  }
 let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false,bikeSelectorSchemaReady=false,bikeSelectorBrand="সব",bikeSelectorQuery="";
+async function loadProducts(){
+ const grid=$("productGrid");
+ if(grid)grid.innerHTML='<div class="loading">পণ্য লোড হচ্ছে...</div>';
+ if(db){
+  const {data,error}=await db.from("products").select("*").eq("active",true).order("created_at",{ascending:false});
+  if(!error)products=data||[];else{console.error("Product load:",error);products=[]}
+  await loadBikeSelectorData();
+  const fromProducts=[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))];
+  bikeModelOptions=bikeSelectorModels.length?bikeSelectorModels.map(x=>x.name):fromProducts;
+  if(!bikeSelectorBrands.length&&bikeModelOptions.length){
+   bikeSelectorBrands=[...new Set(bikeModelOptions.map(bikeBrandOf))].map((name,i)=>({id:"fallback-"+i,name}));
+  }
+ }else{
+  products=fallbackProducts();
+  bikeSelectorModels=[];
+  bikeSelectorBrands=[];
+  bikeSelectorSchemaReady=false;
+  bikeModelOptions=[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))];
+ }
+ renderCompatibilityOptions();
+ renderCategories();
+ renderProducts();
+}
+function renderCompatibilityOptions(){
+ const select=$("bikeFilter");if(!select)return;
+ const current=select.value;
+ const models=[...new Set(bikeModelOptions)].sort((a,b)=>a.localeCompare(b));
+ select.innerHTML='<option value="">সব বাইকের পার্টস</option>'+models.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ if(models.includes(current))select.value=current;
+ const label=$("bikeSelectorCurrent");if(label)label.textContent=select.value||"সব বাইকের পার্টস";
+ renderBikeSelectorOptions();
+}
 async function loadBikeSelectorData(){
  if(!db)return;
  const [models,brands]=await Promise.all([
