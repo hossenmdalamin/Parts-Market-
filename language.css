@@ -16,3 +16,49 @@
 /* Pages without the announcement bar retain the compact floating control */
 #pmLanguageSwitcher.pm-language-floating{position:fixed;top:max(7px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2147483000;background:rgba(12,17,24,.94);box-shadow:0 3px 14px rgba(0,0,0,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media(max-width:600px){#pmLanguageSwitcher.pm-language-floating{top:max(5px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}}
+
+
+
+/* Final mobile-safe layout: reserve a dedicated column for the language control */
+.topline{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  column-gap:8px!important;
+  width:100%;
+  min-width:0;
+  padding:6px 8px!important;
+  text-align:left!important;
+  white-space:nowrap!important;
+  overflow:hidden;
+}
+.topline>.topline-message{
+  display:block!important;
+  min-width:0!important;
+  width:100%;
+  max-width:100%;
+  margin:0!important;
+  text-align:left!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  line-height:1.35;
+}
+.topline>#pmLanguageSwitcher{
+  position:relative!important;
+  inset:auto!important;
+  justify-self:end;
+  align-self:center;
+  flex:none!important;
+  width:max-content;
+  max-width:none;
+  margin:0!important;
+  transform:none!important;
+  z-index:2;
+}
+@media(max-width:600px){
+  .topline{column-gap:5px!important;padding:5px 6px!important}
+  .topline>.topline-message{font-size:clamp(7px,2.05vw,8.5px)!important;letter-spacing:0!important}
+  .topline>#pmLanguageSwitcher{gap:0!important;padding:1px!important}
+  .topline>#pmLanguageSwitcher button{min-width:25px!important;height:20px!important;padding:0 4px!important;font-size:9px!important}
+}
