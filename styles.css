@@ -777,3 +777,32 @@ body.bike-selector-active{overflow:hidden}
 .bike-selector-empty{padding:28px 12px;color:#9aa5b3;text-align:center}
 @media(max-width:650px){.bike-selector-header{min-height:58px;padding:8px 14px}.bike-selector-header h2{font-size:18px}.bike-selector-header-mark{font-size:8px}.bike-selector-content{padding:14px 12px 20px}.bike-selector-option{min-height:55px}.bike-selector-open{min-width:0;width:100%}}
 @media(prefers-reduced-motion:reduce){.bike-selector-screen{animation:none}}
+
+/* Inline admin controls for the full-screen bike selector */
+.bike-selector-manage-open{width:100%;margin:0 0 12px;padding:10px 14px;border:1px solid #6a303a;border-radius:9px;background:linear-gradient(110deg,#2c171e,#171b22);color:#ff9aa3;font-weight:700;text-align:left}
+.bike-selector-manage-open[hidden],.bike-selector-admin-tools[hidden]{display:none!important}
+.bike-selector-admin-tools{margin:0 0 16px;padding:14px;border:1px solid #71313d;border-radius:13px;background:linear-gradient(145deg,#171b23,#11151b);box-shadow:0 12px 32px #0005}
+.bike-selector-admin-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.bike-selector-admin-heading b,.bike-selector-admin-heading small{display:block}
+.bike-selector-admin-heading b{font-size:15px}.bike-selector-admin-heading small{margin-top:2px;color:#9ba5b2;font-size:11px}
+.bike-selector-admin-heading>button{width:32px;height:32px;border:1px solid #454d59;border-radius:8px;background:#202630;color:#fff}
+.bike-selector-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bike-selector-admin-form{min-width:0;padding:12px;border:1px solid #303844;border-radius:10px;background:#0e131a}
+.bike-selector-admin-form h3{margin:0 0 10px;font-size:14px}
+.bike-selector-admin-form label{display:grid;gap:5px;margin:9px 0;color:#cbd2dc;font-size:12px}
+.bike-selector-admin-form input,.bike-selector-admin-form select{width:100%;min-width:0;padding:9px 10px;border:1px solid #3b4654;border-radius:7px;background:#171e28;color:#f5f6f8;outline:none}
+.bike-selector-admin-form input:focus,.bike-selector-admin-form select:focus{border-color:#e63946}
+.bike-selector-admin-actions{display:flex;gap:7px;margin-top:10px}
+.bike-selector-admin-actions button{padding:8px 11px;border:1px solid #424b58;border-radius:7px;background:#202630;color:#e8edf4;font-size:12px}
+.bike-selector-admin-actions .bike-selector-admin-save{border-color:#e63946;background:#e63946;color:#fff;font-weight:700}
+.bike-selector-admin-message{min-height:17px;margin:7px 0;color:#8fe0c0;font-size:11px}
+.bike-selector-manager-list{display:grid;gap:5px;max-height:220px;overflow:auto;border-top:1px solid #2c3440;padding-top:8px}
+.bike-selector-manager-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #252d38;font-size:12px}
+.bike-selector-manager-row>span:first-child{min-width:0}.bike-selector-manager-row b{display:block;overflow-wrap:anywhere}.bike-selector-manager-row small{display:block;color:#8793a2;font-size:10px}
+.bike-selector-manager-row>span:last-child{display:flex;gap:5px;flex:0 0 auto}
+.bike-selector-manager-row button{padding:5px 8px;border:1px solid #3e4855;border-radius:6px;background:#202630;color:#e9edf3;font-size:10px}
+.bike-selector-manager-row button.danger{border-color:#71313d;color:#ff9aa3}
+@media(max-width:650px){.bike-selector-admin-grid{grid-template-columns:1fr}.bike-selector-admin-tools{padding:10px}.bike-selector-admin-form{padding:10px}}
+
+.bike-selector-schema-warning{padding:10px 12px;border:1px solid #8a6228;border-radius:8px;background:#332716;color:#ffd48a;font-size:12px}
+.bike-selector-schema-warning[hidden]{display:none!important}

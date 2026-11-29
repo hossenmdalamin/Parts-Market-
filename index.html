@@ -51,6 +51,15 @@
     <div class="bike-selector-content">
       <label class="bike-selector-search"><span aria-hidden="true">⌕</span><input id="bikeSelectorSearch" type="search" placeholder="বাইকের নাম লিখুন..." autocomplete="off"><button type="button" id="bikeSelectorClear" aria-label="সার্চ মুছুন" hidden>✕</button></label>
       <div id="bikeSelectorBrands" class="bike-selector-brands" aria-label="ব্র্যান্ড ফিল্টার"></div>
+      <button type="button" id="bikeSelectorManageOpen" class="bike-selector-manage-open" hidden>⚙ Filter ও Model ম্যানেজ করুন</button>
+      <section id="bikeSelectorAdminTools" class="bike-selector-admin-tools" hidden aria-label="Bike filter ও model management">
+        <div class="bike-selector-admin-heading"><div><b>Bike Selector Management</b><small>এখান থেকেই Filter ও Bike Model পরিচালনা করুন</small></div><button type="button" id="bikeSelectorManageClose" aria-label="ম্যানেজমেন্ট বন্ধ করুন">✕</button></div>
+        <p id="bikeSelectorSchemaWarning" class="bike-selector-schema-warning" hidden></p>
+        <div class="bike-selector-admin-grid">
+          <form id="bikeBrandForm" class="bike-selector-admin-form"><h3 id="bikeBrandFormTitle">＋ নতুন Filter</h3><input type="hidden" name="id"><label>Filter-এর নাম<input name="name" maxlength="60" required placeholder="যেমন: KTM / Sports Bike"></label><div class="bike-selector-admin-actions"><button class="bike-selector-admin-save" type="submit">Filter সেভ</button><button type="button" id="bikeBrandReset">রিসেট</button></div><p id="bikeBrandMessage" class="bike-selector-admin-message"></p><div id="bikeSelectorBrandManager" class="bike-selector-manager-list"></div></form>
+          <form id="bikeModelInlineForm" class="bike-selector-admin-form"><h3 id="bikeModelInlineTitle">＋ নতুন Bike Model</h3><input type="hidden" name="id"><label>বাইকের মডেল<input name="name" maxlength="100" required placeholder="যেমন: Duke 200"></label><label>কোন Filter-এর মধ্যে থাকবে?<select name="brand" required></select></label><div class="bike-selector-admin-actions"><button class="bike-selector-admin-save" type="submit">Model সেভ</button><button type="button" id="bikeModelInlineReset">রিসেট</button></div><p id="bikeModelInlineMessage" class="bike-selector-admin-message"></p><div id="bikeSelectorModelManager" class="bike-selector-manager-list"></div></form>
+        </div>
+      </section>
       <div class="bike-selector-list-head"><span>বাইকের মডেল</span><small id="bikeSelectorCount"></small></div>
       <div id="bikeSelectorOptions" class="bike-selector-options"></div>
     </div>

@@ -128,31 +128,35 @@ async function deleteCategory(name){
    if(names.includes(activeCategory))activeCategory="সব";
    toast("ক্যাটাগরি মুছে ফেলা হয়েছে। পণ্য All Products-এ থাকবে।");await refreshCategoryManager();await loadProducts();
  }
-let bikeModelOptions=[];
-async function loadProducts(){
-  $("productGrid").innerHTML='<div class="loading">পণ্য লোড হচ্ছে...</div>';
-  if(db){
-    const {data,error}=await db.from("products").select("*").eq("active",true).order("created_at",{ascending:false});
-    if(!error)products=data||[];else{console.error(error);products=[]}
-    const models=await db.from("bike_models").select("name").order("name");
-    bikeModelOptions=!models.error&&Array.isArray(models.data)&&models.data.length?models.data.map(x=>x.name):[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))];
-  }else{products=fallbackProducts();bikeModelOptions=[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))]}
-  renderCompatibilityOptions();renderCategories();renderProducts();
+let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false,bikeSelectorSchemaReady=false,bikeSelectorBrand="সব",bikeSelectorQuery="";
+async function loadBikeSelectorData(){
+ if(!db)return;
+ const [models,brands]=await Promise.all([
+  db.from("bike_models").select("id,name,brand").order("name"),
+  db.from("bike_brands").select("id,name").order("name")
+ ]);
+ bikeSelectorSchemaReady=!models.error&&!brands.error;
+ const warning=$("bikeSelectorSchemaWarning");
+ if(warning){warning.hidden=bikeSelectorSchemaReady;warning.textContent=bikeSelectorSchemaReady?"":"এই ম্যানেজমেন্ট চালু করতে Supabase SQL Editor-এ bike-filter-management-migration.sql একবার Run করুন।";}
+ bikeSelectorModels=!models.error&&Array.isArray(models.data)?models.data:[];
+ bikeSelectorBrands=!brands.error&&Array.isArray(brands.data)?brands.data:[];
 }
-function renderCompatibilityOptions(){
- const select=$("bikeFilter");if(!select)return;
- const current=select.value;
- const models=[...new Set(bikeModelOptions)].sort((a,b)=>a.localeCompare(b));
- select.innerHTML='<option value="">সব বাইকের পার্টস</option>'+models.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
- if(models.includes(current))select.value=current;
- const label=$("bikeSelectorCurrent");if(label)label.textContent=select.value||"সব বাইকের পার্টস";
- renderBikeSelectorOptions();
+async function syncBikeSelectorAdminAccess(){
+ const button=$("bikeSelectorManageOpen");if(!button||!db)return;
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session?.user){bikeSelectorAdmin=false;button.hidden=true;return}
+  const {data:profile,error}=await db.from("profiles").select("role").eq("id",session.user.id).single();
+  bikeSelectorAdmin=!error&&["admin","main_admin"].includes(profile?.role);
+  button.hidden=!bikeSelectorAdmin;
+ }catch{bikeSelectorAdmin=false;button.hidden=true}
 }
-let bikeSelectorBrand="সব",bikeSelectorQuery="";
 function bikeBrandOf(name){
+ const explicit=bikeSelectorModels.find(x=>x.name.toLocaleLowerCase()===String(name||"").toLocaleLowerCase())?.brand;
+ if(explicit)return explicit;
  const n=String(name||"").toLowerCase();
  if(/\b(cbr|hornet|cb|honda)\b/.test(n))return "Honda";
- if(/\b(fzs|fz|mt-|r15|r[0-9]| fazer|yamaha)\b/.test(n))return "Yamaha";
+ if(/\b(fzs|fz|mt-|r15|r[0-9]|fazer|yamaha)\b/.test(n))return "Yamaha";
  if(/\b(gsxr|gixxer|sf|suzuki)\b/.test(n))return "Suzuki";
  if(/\b(gpx|demon)\b/.test(n))return "GPX";
  if(/\b(kpr|keeway)\b/.test(n))return "Keeway";
@@ -174,7 +178,9 @@ function closeBikeSelector(){
 function renderBikeSelectorOptions(){
  const host=$("bikeSelectorOptions");if(!host)return;
  const models=[...new Set(bikeModelOptions)].sort((a,b)=>a.localeCompare(b));
- const brands=["সব",...new Set(models.map(bikeBrandOf))];
+ const dynamicBrands=bikeSelectorBrands.map(x=>x.name);
+ const brands=["সব",...(dynamicBrands.length?dynamicBrands:[...new Set(models.map(bikeBrandOf))])];
+ if(!brands.includes(bikeSelectorBrand))bikeSelectorBrand="সব";
  $("bikeSelectorBrands").innerHTML=brands.map(b=>'<button type="button" class="bike-brand-chip '+(bikeSelectorBrand===b?'active':'')+'" data-bike-brand="'+esc(b)+'">'+esc(b)+'</button>').join("");
  const q=bikeSelectorQuery.trim().toLocaleLowerCase();
  const filtered=models.filter(m=>(bikeSelectorBrand==="সব"||bikeBrandOf(m)===bikeSelectorBrand)&&m.toLocaleLowerCase().includes(q));
@@ -184,6 +190,103 @@ function renderBikeSelectorOptions(){
  host.innerHTML='<button type="button" class="bike-selector-option '+(!selected?'selected':'')+'" data-bike-choice=""><span><b>সব বাইকের পার্টস</b><small>কোনো নির্দিষ্ট মডেল নয়</small></span><i>'+(!selected?'✓':'')+'</i></button>'+(rows||'<p class="bike-selector-empty">কোনো বাইক পাওয়া যায়নি। অন্য নামে খুঁজুন।</p>');
  host.querySelectorAll("[data-bike-choice]").forEach(b=>b.onclick=()=>{$("bikeFilter").value=b.dataset.bikeChoice;$("bikeSelectorCurrent").textContent=b.dataset.bikeChoice||"সব বাইকের পার্টস";renderProducts();closeBikeSelector()});
  $("bikeSelectorBrands").querySelectorAll("[data-bike-brand]").forEach(b=>b.onclick=()=>{bikeSelectorBrand=b.dataset.bikeBrand;renderBikeSelectorOptions()});
+ if(bikeSelectorAdmin&&$("bikeSelectorAdminTools")&&!$("bikeSelectorAdminTools").hidden)renderBikeSelectorManagers();
+}
+function openBikeSelectorManagers(){
+ if(!bikeSelectorAdmin)return;
+ $("bikeSelectorAdminTools").hidden=false;
+ $("bikeSelectorManageOpen").hidden=true;
+ renderBikeSelectorManagers();
+}
+function closeBikeSelectorManagers(){
+ $("bikeSelectorAdminTools").hidden=true;
+ $("bikeSelectorManageOpen").hidden=!bikeSelectorAdmin;
+}
+function resetBikeBrandForm(){
+ const f=$("bikeBrandForm");if(!f)return;f.reset();f.elements.id.value="";
+ $("bikeBrandFormTitle").textContent="＋ নতুন Filter";$("bikeBrandMessage").textContent="";
+}
+function resetBikeInlineModelForm(){
+ const f=$("bikeModelInlineForm");if(!f)return;f.reset();f.elements.id.value="";
+ $("bikeModelInlineTitle").textContent="＋ নতুন Bike Model";$("bikeModelInlineMessage").textContent="";
+}
+function renderBikeSelectorManagers(){
+ if(!bikeSelectorAdmin)return;
+ if(!bikeSelectorSchemaReady){$("bikeSelectorBrandManager").innerHTML="";$("bikeSelectorModelManager").innerHTML="";return;}
+ const brandForm=$("bikeModelInlineForm"),brandSelect=brandForm?.elements.brand;
+ if(brandSelect)brandSelect.innerHTML=bikeSelectorBrands.map(b=>'<option value="'+esc(b.name)+'">'+esc(b.name)+'</option>').join("")||'<option value="">আগে Filter তৈরি করুন</option>';
+ $("bikeSelectorBrandManager").innerHTML=bikeSelectorBrands.map(b=>'<div class="bike-selector-manager-row"><b>'+esc(b.name)+'</b><span><button type="button" data-inline-brand-edit="'+esc(b.id)+'">Edit</button><button type="button" class="danger" data-inline-brand-delete="'+esc(b.id)+'">Delete</button></span></div>').join("")||'<small>এখনো কোনো Filter নেই।</small>';
+ $("bikeSelectorModelManager").innerHTML=bikeSelectorModels.map(m=>'<div class="bike-selector-manager-row"><span><b>'+esc(m.name)+'</b><small>'+esc(m.brand||"অন্যান্য")+'</small></span><span><button type="button" data-inline-model-edit="'+esc(m.id)+'">Edit</button><button type="button" class="danger" data-inline-model-delete="'+esc(m.id)+'">Delete</button></span></div>').join("")||'<small>এখনো কোনো Bike Model নেই।</small>';
+ $("bikeSelectorBrandManager").querySelectorAll("[data-inline-brand-edit]").forEach(b=>b.onclick=()=>{const x=bikeSelectorBrands.find(v=>String(v.id)===b.dataset.inlineBrandEdit);if(!x)return;const f=$("bikeBrandForm");f.elements.id.value=x.id;f.elements.name.value=x.name;$("bikeBrandFormTitle").textContent="Filter সম্পাদনা";$("bikeBrandMessage").textContent="এডিট মোড"});
+ $("bikeSelectorBrandManager").querySelectorAll("[data-inline-brand-delete]").forEach(b=>b.onclick=()=>deleteBikeSelectorBrand(b.dataset.inlineBrandDelete));
+ $("bikeSelectorModelManager").querySelectorAll("[data-inline-model-edit]").forEach(b=>b.onclick=()=>{const x=bikeSelectorModels.find(v=>String(v.id)===b.dataset.inlineModelEdit);if(!x)return;const f=$("bikeModelInlineForm");f.elements.id.value=x.id;f.elements.name.value=x.name;f.elements.brand.value=x.brand||bikeSelectorBrands[0]?.name||"";$("bikeModelInlineTitle").textContent="Bike Model সম্পাদনা";$("bikeModelInlineMessage").textContent="এডিট মোড"});
+ $("bikeSelectorModelManager").querySelectorAll("[data-inline-model-delete]").forEach(b=>b.onclick=()=>deleteBikeSelectorModel(b.dataset.inlineModelDelete));
+}
+async function refreshBikeSelectorData(){
+ await loadBikeSelectorData();
+ bikeModelOptions=bikeSelectorModels.map(x=>x.name);
+ renderCompatibilityOptions();
+ renderBikeSelectorManagers();
+}
+async function saveBikeSelectorBrand(e){
+ e.preventDefault();if(!bikeSelectorAdmin)return;
+ const f=e.target,id=f.elements.id.value,name=f.elements.name.value.trim();
+ if(!name)return;
+ const duplicate=bikeSelectorBrands.find(x=>x.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&String(x.id)!==String(id));
+ if(duplicate){$("bikeBrandMessage").textContent="এই Filter আগে থেকেই আছে।";return}
+ $("bikeBrandMessage").textContent="সেভ হচ্ছে...";
+ const q=id?db.from("bike_brands").update({name}).eq("id",id):db.from("bike_brands").insert({name});
+ const {error}=await q;
+ if(error){$("bikeBrandMessage").textContent="সেভ হয়নি: "+error.message;return}
+ if(id){const old=bikeSelectorBrands.find(x=>String(x.id)===String(id));if(old&&old.name!==name){const {error:moveError}=await db.from("bike_models").update({brand:name}).eq("brand",old.name);if(moveError){$("bikeBrandMessage").textContent="Filter বদলেছে, কিন্তু মডেলগুলো আপডেট হয়নি: "+moveError.message;await refreshBikeSelectorData();return}}}
+ resetBikeBrandForm();await refreshBikeSelectorData();$("bikeBrandMessage").textContent="Filter সেভ হয়েছে।";
+}
+async function deleteBikeSelectorBrand(id){
+ const brand=bikeSelectorBrands.find(x=>String(x.id)===String(id));if(!brand||!confirm('"'+brand.name+'" Filter মুছবেন? এর মডেলগুলো "অন্যান্য" Filter-এ সরানো হবে।'))return;
+ let other=bikeSelectorBrands.find(x=>x.name==="অন্যান্য");
+ if(!other){const {data,error}=await db.from("bike_brands").insert({name:"অন্যান্য"}).select("id,name").single();if(error){toast("অন্যান্য Filter তৈরি হয়নি: "+error.message);return}other=data}
+ const {error:moveError}=await db.from("bike_models").update({brand:other.name}).eq("brand",brand.name);
+ if(moveError){toast("মডেল সরানো যায়নি: "+moveError.message);return}
+ const {error}=await db.from("bike_brands").delete().eq("id",id);
+ if(error){toast("Filter ডিলিট হয়নি: "+error.message);return}
+ if(bikeSelectorBrand===brand.name)bikeSelectorBrand="সব";
+ await refreshBikeSelectorData();toast("Filter মুছে ফেলা হয়েছে।");
+}
+async function updateBikeModelProductReferences(oldName,newName){
+ const {data:linked,error:readError}=await db.from("products").select("id,compatibility");
+ if(readError)throw readError;
+ for(const p of linked||[]){
+  const parts=String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!parts.some(x=>x.toLocaleLowerCase()===oldName.toLocaleLowerCase()))continue;
+  const next=newName===null?parts.filter(x=>x.toLocaleLowerCase()!==oldName.toLocaleLowerCase()):parts.map(x=>x.toLocaleLowerCase()===oldName.toLocaleLowerCase()?newName:x);
+  const {error}=await db.from("products").update({compatibility:[...new Set(next)].join(", ")}).eq("id",p.id);
+  if(error)throw error;
+ }
+}
+async function saveBikeSelectorModel(e){
+ e.preventDefault();if(!bikeSelectorAdmin)return;
+ const f=e.target,id=f.elements.id.value,name=f.elements.name.value.trim(),brand=f.elements.brand.value;
+ if(!name||!brand){$("bikeModelInlineMessage").textContent="মডেলের নাম ও Filter নির্বাচন করুন।";return}
+ const duplicate=bikeSelectorModels.find(x=>x.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&String(x.id)!==String(id));
+ if(duplicate){$("bikeModelInlineMessage").textContent="এই মডেল আগে থেকেই আছে।";return}
+ $("bikeModelInlineMessage").textContent="সেভ হচ্ছে...";
+ if(!id){const {error}=await db.from("bike_models").insert({name,brand});if(error){$("bikeModelInlineMessage").textContent="সেভ হয়নি: "+error.message;return}}
+ else{
+  const old=bikeSelectorModels.find(x=>String(x.id)===String(id));if(!old)return;
+  if(old.name!==name){try{await updateBikeModelProductReferences(old.name,name)}catch(err){$("bikeModelInlineMessage").textContent="সংশ্লিষ্ট পণ্যের Compatibility বদলানো যায়নি: "+err.message;return}}
+  const {error}=await db.from("bike_models").update({name,brand}).eq("id",id);
+  if(error){$("bikeModelInlineMessage").textContent="আপডেট হয়নি: "+error.message;return}
+ }
+ if(id&&$("bikeFilter").value){const prior=bikeSelectorModels.find(x=>String(x.id)===String(id));if(prior&&prior.name!==name&&$("bikeFilter").value===prior.name)$("bikeFilter").value=name}
+ resetBikeInlineModelForm();await loadProducts();$("bikeModelInlineMessage").textContent="Bike Model সেভ হয়েছে।";
+}
+async function deleteBikeSelectorModel(id){
+ const model=bikeSelectorModels.find(x=>String(x.id)===String(id));if(!model||!confirm('"'+model.name+'" মুছে ফেলবেন? সংশ্লিষ্ট পণ্যের Compatibility থেকে শুধু এই মডেলটি সরানো হবে।'))return;
+ try{await updateBikeModelProductReferences(model.name,null)}catch(err){toast("পণ্যের Compatibility আপডেট হয়নি: "+err.message);return}
+ const {error}=await db.from("bike_models").delete().eq("id",id);
+ if(error){toast("মডেল ডিলিট হয়নি: "+error.message);return}
+ if($("bikeFilter").value===model.name){$("bikeFilter").value="";$("bikeSelectorCurrent").textContent="সব বাইকের পার্টস"}
+ await loadProducts();toast("Bike Model মুছে ফেলা হয়েছে।");
 }
 function toggleWishlist(id){
  const key=String(id);
@@ -539,17 +642,17 @@ async function openAdmin(){
 async function updateAdminView(){
  if(!currentUser){$("adminAuth").hidden=false;$("adminPanel").hidden=true;return}
  const {data:profile,error}=await db.from("profiles").select("role").eq("id",currentUser.id).single();
- if(error||profile?.role!=="admin"){await db.auth.signOut();currentUser=null;$("loginMessage").textContent="এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।";$("adminAuth").hidden=false;$("adminPanel").hidden=true;return}
- $("adminAuth").hidden=true;$("adminPanel").hidden=false;setAdminTab("dashboard");await refreshAdmin();
+ if(error||!["admin","main_admin"].includes(profile?.role)){await db.auth.signOut();currentUser=null;$("loginMessage").textContent="এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।";$("adminAuth").hidden=false;$("adminPanel").hidden=true;await syncBikeSelectorAdminAccess();return}
+ $("adminAuth").hidden=true;$("adminPanel").hidden=false;await syncBikeSelectorAdminAccess();setAdminTab("dashboard");await refreshAdmin();
 }
 $("search").addEventListener("input",renderProducts);$("searchBtn").onclick=renderProducts;$("bikeFilter")?.addEventListener("change",()=>{if($("bikeSelectorCurrent"))$("bikeSelectorCurrent").textContent=$("bikeFilter").value||"সব বাইকের পার্টস";renderProducts()});
-$("bikeSelectorOpen")?.addEventListener("click",openBikeSelector);$("bikeSelectorBack")?.addEventListener("click",closeBikeSelector);$("bikeSelectorSearch")?.addEventListener("input",e=>{bikeSelectorQuery=e.target.value;$("bikeSelectorClear").hidden=!bikeSelectorQuery;renderBikeSelectorOptions()});$("bikeSelectorClear")?.addEventListener("click",()=>{$("bikeSelectorSearch").value="";bikeSelectorQuery="";$("bikeSelectorClear").hidden=true;renderBikeSelectorOptions();$("bikeSelectorSearch").focus()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("bikeSelectorScreen")?.hidden)closeBikeSelector()});$("wishlistToggle")?.addEventListener("click",()=>{wishlistMode=!wishlistMode;updateWishlistButton();renderProducts();$("products").scrollIntoView({behavior:"smooth"})});
+$("bikeSelectorOpen")?.addEventListener("click",openBikeSelector);$("bikeSelectorBack")?.addEventListener("click",closeBikeSelector);$("bikeSelectorManageOpen")?.addEventListener("click",openBikeSelectorManagers);$("bikeSelectorManageClose")?.addEventListener("click",closeBikeSelectorManagers);$("bikeBrandForm")?.addEventListener("submit",saveBikeSelectorBrand);$("bikeModelInlineForm")?.addEventListener("submit",saveBikeSelectorModel);$("bikeBrandReset")?.addEventListener("click",resetBikeBrandForm);$("bikeModelInlineReset")?.addEventListener("click",resetBikeInlineModelForm);$("bikeSelectorSearch")?.addEventListener("input",e=>{bikeSelectorQuery=e.target.value;$("bikeSelectorClear").hidden=!bikeSelectorQuery;renderBikeSelectorOptions()});$("bikeSelectorClear")?.addEventListener("click",()=>{$("bikeSelectorSearch").value="";bikeSelectorQuery="";$("bikeSelectorClear").hidden=true;renderBikeSelectorOptions();$("bikeSelectorSearch").focus()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("bikeSelectorScreen")?.hidden)closeBikeSelector()});$("wishlistToggle")?.addEventListener("click",()=>{wishlistMode=!wishlistMode;updateWishlistButton();renderProducts();$("products").scrollIntoView({behavior:"smooth"})});
 document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
 $("cartOpen").onclick=openCart;$("cartClose").onclick=closeCart;$("overlay").onclick=()=>{closeCart();document.querySelectorAll(".modal.show").forEach(m=>hideModal(m.id))};
 $("checkoutOpen").onclick=()=>{if(!checkoutItems().length){toast("কার্ট খালি");return}showModal("checkoutModal")};
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>hideModal(b.dataset.close));
 $("checkoutForm").onsubmit=checkout;$("applyCoupon").onclick=applyCoupon;$("removeCoupon").onclick=()=>{appliedCoupon={code:"",discount:0};$("couponCode").value="";$("couponMessage").textContent="কুপন সরানো হয়েছে।";renderCouponSummary()};$("checkoutForm").elements.delivery_area.onchange=renderCouponSummary;$("adminOpen").onclick=openAdmin;
-$("loginForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$("loginMessage").textContent="লগইন হচ্ছে...";const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error){$("loginMessage").textContent=error.message;return}currentUser=data.user;await updateAdminView()};
+$("loginForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$("loginMessage").textContent="লগইন হচ্ছে...";const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error){$("loginMessage").textContent=error.message;return}currentUser=data.user;await updateAdminView();await syncBikeSelectorAdminAccess()};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;await updateAdminView()};
 $("productForm").onsubmit=saveProduct;$("categoryForm").onsubmit=saveCategory;
 $("resetCategory").onclick=()=>{$("categoryForm").reset();$("categoryForm").elements.old_name.value="";$("categoryMessage").textContent=""};
@@ -561,9 +664,9 @@ $("adminProductSearch").oninput=refreshAdmin;$("adminCustomerSearch").oninput=re
 document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>setAdminTab(b.dataset.adminTab));
 document.querySelectorAll("[data-go-tab]").forEach(b=>b.onclick=()=>setAdminTab(b.dataset.goTab));
 document.querySelectorAll("[data-order-filter]").forEach(b=>b.onclick=()=>{adminOrderFilter=b.dataset.orderFilter;document.querySelectorAll("[data-order-filter]").forEach(x=>x.classList.toggle("active",x===b));renderAdminOrders()});
-$("settingsLogout").onclick=$("mobileLogoutBtn").onclick=$("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;await updateAdminView()};
+$("settingsLogout").onclick=$("mobileLogoutBtn").onclick=$("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;await updateAdminView();await syncBikeSelectorAdminAccess()};
 $("wishlistClear")?.addEventListener("click",clearWishlist);$("compareOpen")?.addEventListener("click",openCompare);$("compareClose")?.addEventListener("click",()=>$("compareModal").hidden=true);$("compareModal")?.addEventListener("click",e=>{if(e.target===$("compareModal"))$("compareModal").hidden=true});$("compareClear")?.addEventListener("click",()=>{compareIds=[];localStorage.removeItem("pm_compare");renderProducts();renderCompareTray()});
-$("year").textContent=new Date().getFullYear();renderCart();renderCouponSummary();updateWishlistButton();loadCategories().then(loadProducts);
+$("year").textContent=new Date().getFullYear();renderCart();renderCouponSummary();updateWishlistButton();syncBikeSelectorAdminAccess();loadCategories().then(loadProducts);
 
 async function loadStoreBranding(){
   if(!db)return;
