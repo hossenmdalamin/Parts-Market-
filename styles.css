@@ -738,3 +738,42 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Full-screen bike selector — Option 2 */
+.bike-filter-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.bike-selector-open{display:flex;align-items:center;justify-content:space-between;gap:18px;min-width:190px;padding:10px 14px;border:1px solid #3a414c;border-radius:9px;background:linear-gradient(135deg,#191e26,#10141a);color:#f5f6f8;text-align:left}
+.bike-selector-open>span:first-child{display:flex;align-items:center;gap:8px;min-width:0}
+.bike-selector-open b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.bike-selector-open>span:last-child{color:#ff6876;font-size:18px}
+.bike-selector-screen[hidden]{display:none!important}
+.bike-selector-screen{position:fixed;inset:0;z-index:10020;display:flex;flex-direction:column;background:#090c11;color:#f5f6f8;animation:bikeSelectorIn .22s ease-out both}
+@keyframes bikeSelectorIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+body.bike-selector-active{overflow:hidden}
+.bike-selector-header{flex:0 0 auto;display:flex;align-items:center;gap:16px;min-height:64px;padding:10px clamp(16px,4vw,42px);border-bottom:1px solid #343b46;background:#0d1118}
+.bike-selector-header>button{width:40px;height:40px;border:1px solid #343b46;border-radius:9px;background:#1a2029;color:#fff;font-size:25px}
+.bike-selector-header h2{margin:0;font-size:20px;font-weight:700}
+.bike-selector-header-mark{margin-left:auto;color:#737e8c;font:700 10px Rajdhani;letter-spacing:2px}
+.bike-selector-content{width:min(100%,920px);flex:1;min-height:0;margin:0 auto;padding:18px clamp(14px,4vw,30px) 30px;display:flex;flex-direction:column}
+.bike-selector-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid #3b4552;border-radius:11px;background:#151b24;color:#aeb8c5}
+.bike-selector-search>span{font-size:26px;line-height:1}
+.bike-selector-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit}
+.bike-selector-search input::placeholder{color:#8993a1}
+.bike-selector-search button{border:0;background:transparent;color:#ff6876;font-size:18px}
+.bike-selector-brands{display:flex;gap:8px;overflow-x:auto;padding:15px 0 13px;scrollbar-width:thin}
+.bike-brand-chip{flex:0 0 auto;padding:7px 15px;border:1px solid #414a58;border-radius:30px;background:#151b24;color:#dce2ea;font-size:12px}
+.bike-brand-chip.active{border-color:#e63946;background:#e63946;color:#fff;box-shadow:0 5px 16px #e6394630}
+.bike-selector-list-head{display:flex;justify-content:space-between;align-items:center;padding:8px 2px 10px;border-bottom:1px solid #343b46;font-size:13px;font-weight:700}
+.bike-selector-list-head small{color:#8d98a6;font-weight:500}
+.bike-selector-options{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.bike-selector-option{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:57px;padding:10px 15px;border:0;border-bottom:1px solid #252c36;background:transparent;color:#e8edf4;text-align:left;transition:background .18s,border-color .18s}
+.bike-selector-option>span{display:flex;flex-direction:column;gap:2px}
+.bike-selector-option b{font-size:15px;font-weight:600}
+.bike-selector-option small{color:#8f9baa;font-size:11px}
+.bike-selector-option i{width:23px;height:23px;display:grid;place-items:center;border:1.5px solid #7e8997;border-radius:50%;font-style:normal;color:#fff}
+.bike-selector-option.selected{background:#142b32;box-shadow:inset 3px 0 #e63946}
+.bike-selector-option.selected i{border-color:#e63946;background:#e63946}
+.bike-selector-option:active{background:#29202a}
+.bike-selector-empty{padding:28px 12px;color:#9aa5b3;text-align:center}
+@media(max-width:650px){.bike-selector-header{min-height:58px;padding:8px 14px}.bike-selector-header h2{font-size:18px}.bike-selector-header-mark{font-size:8px}.bike-selector-content{padding:14px 12px 20px}.bike-selector-option{min-height:55px}.bike-selector-open{min-width:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.bike-selector-screen{animation:none}}
