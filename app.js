@@ -145,6 +145,44 @@ function renderCompatibilityOptions(){
  const models=[...new Set(bikeModelOptions)].sort((a,b)=>a.localeCompare(b));
  select.innerHTML='<option value="">সব বাইকের পার্টস</option>'+models.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
  if(models.includes(current))select.value=current;
+ const label=$("bikeSelectorCurrent");if(label)label.textContent=select.value||"সব বাইকের পার্টস";
+ renderBikeSelectorOptions();
+}
+let bikeSelectorBrand="সব",bikeSelectorQuery="";
+function bikeBrandOf(name){
+ const n=String(name||"").toLowerCase();
+ if(/\b(cbr|hornet|cb|honda)\b/.test(n))return "Honda";
+ if(/\b(fzs|fz|mt-|r15|r[0-9]| fazer|yamaha)\b/.test(n))return "Yamaha";
+ if(/\b(gsxr|gixxer|sf|suzuki)\b/.test(n))return "Suzuki";
+ if(/\b(gpx|demon)\b/.test(n))return "GPX";
+ if(/\b(kpr|keeway)\b/.test(n))return "Keeway";
+ if(/\b(pulsar|ns[0-9]|bajaj)\b/.test(n))return "Bajaj";
+ if(/\b(apache|rtr|tvs|4v)\b/.test(n))return "TVS";
+ if(/\b(ninja|z[0-9]|kawasaki)\b/.test(n))return "Kawasaki";
+ return "অন্যান্য";
+}
+function openBikeSelector(){
+ const screen=$("bikeSelectorScreen");if(!screen)return;
+ bikeSelectorQuery="";bikeSelectorBrand="সব";$("bikeSelectorSearch").value="";
+ renderBikeSelectorOptions();screen.hidden=false;document.body.classList.add("bike-selector-active");
+ setTimeout(()=>$("bikeSelectorSearch").focus(),80);
+}
+function closeBikeSelector(){
+ $("bikeSelectorScreen").hidden=true;document.body.classList.remove("bike-selector-active");
+ $("bikeSelectorOpen")?.focus();
+}
+function renderBikeSelectorOptions(){
+ const host=$("bikeSelectorOptions");if(!host)return;
+ const models=[...new Set(bikeModelOptions)].sort((a,b)=>a.localeCompare(b));
+ const brands=["সব",...new Set(models.map(bikeBrandOf))];
+ $("bikeSelectorBrands").innerHTML=brands.map(b=>'<button type="button" class="bike-brand-chip '+(bikeSelectorBrand===b?'active':'')+'" data-bike-brand="'+esc(b)+'">'+esc(b)+'</button>').join("");
+ const q=bikeSelectorQuery.trim().toLocaleLowerCase();
+ const filtered=models.filter(m=>(bikeSelectorBrand==="সব"||bikeBrandOf(m)===bikeSelectorBrand)&&m.toLocaleLowerCase().includes(q));
+ const selected=$("bikeFilter")?.value||"";
+ $("bikeSelectorCount").textContent=filtered.length+"টি মডেল";
+ host.innerHTML='<button type="button" class="bike-selector-option '+(!selected?'selected':'')+'" data-bike-choice=""><span><b>সব বাইকের পার্টস</b><small>কোনো নির্দিষ্ট মডেল নয়</small></span><i>'+(!selected?'✓':'')+'</i></button>'+filtered.map(m=>'<button type="button" class="bike-selector-option '+(selected===m?'selected':'')+'" data-bike-choice="'+esc(m)+'"><span><b>'+esc(m)+'</b><small>'+esc(bikeBrandOf(m))+'</small></span><i>'+(selected===m?'✓':'')+'</i></button>').join("")||'<p class="bike-selector-empty">কোনো বাইক পাওয়া যায়নি। অন্য নামে খুঁজুন।</p>';
+ host.querySelectorAll("[data-bike-choice]").forEach(b=>b.onclick=()=>{$("bikeFilter").value=b.dataset.bikeChoice;$("bikeSelectorCurrent").textContent=b.dataset.bikeChoice||"সব বাইকের পার্টস";renderProducts();closeBikeSelector()});
+ $("bikeSelectorBrands").querySelectorAll("[data-bike-brand]").forEach(b=>b.onclick=()=>{bikeSelectorBrand=b.dataset.bikeBrand;renderBikeSelectorOptions()});
 }
 function toggleWishlist(id){
  const key=String(id);
@@ -503,7 +541,8 @@ async function updateAdminView(){
  if(error||profile?.role!=="admin"){await db.auth.signOut();currentUser=null;$("loginMessage").textContent="এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।";$("adminAuth").hidden=false;$("adminPanel").hidden=true;return}
  $("adminAuth").hidden=true;$("adminPanel").hidden=false;setAdminTab("dashboard");await refreshAdmin();
 }
-$("search").addEventListener("input",renderProducts);$("searchBtn").onclick=renderProducts;$("bikeFilter")?.addEventListener("change",renderProducts);$("wishlistToggle")?.addEventListener("click",()=>{wishlistMode=!wishlistMode;updateWishlistButton();renderProducts();$("products").scrollIntoView({behavior:"smooth"})});
+$("search").addEventListener("input",renderProducts);$("searchBtn").onclick=renderProducts;$("bikeFilter")?.addEventListener("change",()=>{if($("bikeSelectorCurrent"))$("bikeSelectorCurrent").textContent=$("bikeFilter").value||"সব বাইকের পার্টস";renderProducts()});
+$("bikeSelectorOpen")?.addEventListener("click",openBikeSelector);$("bikeSelectorBack")?.addEventListener("click",closeBikeSelector);$("bikeSelectorSearch")?.addEventListener("input",e=>{bikeSelectorQuery=e.target.value;$("bikeSelectorClear").hidden=!bikeSelectorQuery;renderBikeSelectorOptions()});$("bikeSelectorClear")?.addEventListener("click",()=>{$("bikeSelectorSearch").value="";bikeSelectorQuery="";$("bikeSelectorClear").hidden=true;renderBikeSelectorOptions();$("bikeSelectorSearch").focus()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("bikeSelectorScreen")?.hidden)closeBikeSelector()});$("wishlistToggle")?.addEventListener("click",()=>{wishlistMode=!wishlistMode;updateWishlistButton();renderProducts();$("products").scrollIntoView({behavior:"smooth"})});
 document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
 $("cartOpen").onclick=openCart;$("cartClose").onclick=closeCart;$("overlay").onclick=()=>{closeCart();document.querySelectorAll(".modal.show").forEach(m=>hideModal(m.id))};
 $("checkoutOpen").onclick=()=>{if(!checkoutItems().length){toast("কার্ট খালি");return}showModal("checkoutModal")};
