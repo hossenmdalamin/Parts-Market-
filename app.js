@@ -128,13 +128,16 @@ async function deleteCategory(name){
    if(names.includes(activeCategory))activeCategory="সব";
    toast("ক্যাটাগরি মুছে ফেলা হয়েছে। পণ্য All Products-এ থাকবে।");await refreshCategoryManager();await loadProducts();
  }
-let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false,bikeSelectorBrand="সব",bikeSelectorQuery="";
+let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false,bikeSelectorSchemaReady=false,bikeSelectorBrand="সব",bikeSelectorQuery="";
 async function loadBikeSelectorData(){
  if(!db)return;
  const [models,brands]=await Promise.all([
   db.from("bike_models").select("id,name,brand").order("name"),
   db.from("bike_brands").select("id,name").order("name")
  ]);
+ bikeSelectorSchemaReady=!models.error&&!brands.error;
+ const warning=$("bikeSelectorSchemaWarning");
+ if(warning){warning.hidden=bikeSelectorSchemaReady;warning.textContent=bikeSelectorSchemaReady?"":"এই ম্যানেজমেন্ট চালু করতে Supabase SQL Editor-এ bike-filter-management-migration.sql একবার Run করুন।";}
  bikeSelectorModels=!models.error&&Array.isArray(models.data)?models.data:[];
  bikeSelectorBrands=!brands.error&&Array.isArray(brands.data)?brands.data:[];
 }
@@ -209,6 +212,7 @@ function resetBikeInlineModelForm(){
 }
 function renderBikeSelectorManagers(){
  if(!bikeSelectorAdmin)return;
+ if(!bikeSelectorSchemaReady){$("bikeSelectorBrandManager").innerHTML="";$("bikeSelectorModelManager").innerHTML="";return;}
  const brandForm=$("bikeModelInlineForm"),brandSelect=brandForm?.elements.brand;
  if(brandSelect)brandSelect.innerHTML=bikeSelectorBrands.map(b=>'<option value="'+esc(b.name)+'">'+esc(b.name)+'</option>').join("")||'<option value="">আগে Filter তৈরি করুন</option>';
  $("bikeSelectorBrandManager").innerHTML=bikeSelectorBrands.map(b=>'<div class="bike-selector-manager-row"><b>'+esc(b.name)+'</b><span><button type="button" data-inline-brand-edit="'+esc(b.id)+'">Edit</button><button type="button" class="danger" data-inline-brand-delete="'+esc(b.id)+'">Delete</button></span></div>').join("")||'<small>এখনো কোনো Filter নেই।</small>';
