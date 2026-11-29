@@ -104,8 +104,8 @@
       result=lead+mapped+tail;
     }
     if(target==="en"){
-      result=result.replace(/(\\d+)টি অর্ডার/g,"$1 orders")
-        .replace(/(\\d+)টি বিক্রি/g,"$1 sold")
+      result=result.replace(/([0-9০-৯]+)টি অর্ডার/g,"$1 orders")
+        .replace(/([0-9০-৯]+)টি বিক্রি/g,"$1 sold")
         .replace(/ছাড় /g,"Discount ").replace(/ব্যবহার /g,"Used ")
         .replace(/মোট মডেল: /g,"Total models: ");
     }
