@@ -1,7 +1,70 @@
-/* Compact global language switcher */
-#pmLanguageSwitcher{position:fixed;top:max(7px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2147483000;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid rgba(145,160,178,.32);border-radius:999px;background:rgba(12,17,24,.94);box-shadow:0 3px 14px rgba(0,0,0,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:inherit}
-#pmLanguageSwitcher button{min-width:34px;height:25px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:#c2cbd5;font:600 11px/1 system-ui,sans-serif;cursor:pointer;letter-spacing:.1px}
-#pmLanguageSwitcher button.active{background:#ef244d;color:#fff;box-shadow:0 1px 5px rgba(239,36,77,.28)}
-#pmLanguageSwitcher>span{height:13px;width:1px;background:rgba(180,193,207,.35)}
-#pmLanguageSwitcher button:focus-visible{outline:2px solid #72d8ff;outline-offset:2px}
-@media(max-width:600px){#pmLanguageSwitcher{top:max(5px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}}
+/* Dedicated announcement-bar layout: message and language control never overlap */
+.topline{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:7px 10px!important;
+  text-align:left!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  min-width:0;
+}
+.topline-message{
+  display:block!important;
+  min-width:0!important;
+  width:auto!important;
+  max-width:100%;
+  margin:0!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+  line-height:1.4;
+}
+#pmLanguageSwitcher{
+  position:relative!important;
+  inset:auto!important;
+  z-index:2!important;
+  justify-self:end!important;
+  align-self:center!important;
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:max-content!important;
+  margin:0!important;
+  padding:2px!important;
+  gap:1px!important;
+  border:1px solid rgba(255,255,255,.42)!important;
+  border-radius:999px!important;
+  background:rgba(12,17,24,.28)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#pmLanguageSwitcher button{
+  min-width:29px!important;
+  height:23px!important;
+  padding:0 6px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:transparent!important;
+  color:#fff!important;
+  font:600 10px/1 system-ui,sans-serif!important;
+}
+#pmLanguageSwitcher button.active{background:#fff!important;color:#c51f35!important}
+#pmLanguageSwitcher>span{height:13px;width:1px;background:rgba(255,255,255,.5)}
+#pmLanguageSwitcher.pm-language-floating{
+  position:fixed!important;
+  top:max(7px,env(safe-area-inset-top))!important;
+  right:max(10px,env(safe-area-inset-right))!important;
+  background:rgba(12,17,24,.94)!important;
+  box-shadow:0 3px 14px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+@media(max-width:600px){
+  .topline{gap:5px!important;padding:6px 7px!important}
+  .topline-message{font-size:clamp(7px,2.1vw,9px)!important;letter-spacing:0!important}
+  #pmLanguageSwitcher{gap:0!important;padding:1px!important}
+  #pmLanguageSwitcher button{min-width:26px!important;height:21px!important;padding:0 4px!important;font-size:9px!important}
+  #pmLanguageSwitcher.pm-language-floating{top:max(5px,env(safe-area-inset-top))!important;right:max(8px,env(safe-area-inset-right))!important}
+}
