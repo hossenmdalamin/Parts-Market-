@@ -1,7 +1,14 @@
-/* Compact global language switcher */
-#pmLanguageSwitcher{position:fixed;top:max(7px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2147483000;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid rgba(145,160,178,.32);border-radius:999px;background:rgba(12,17,24,.94);box-shadow:0 3px 14px rgba(0,0,0,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:inherit}
-#pmLanguageSwitcher button{min-width:34px;height:25px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:#c2cbd5;font:600 11px/1 system-ui,sans-serif;cursor:pointer;letter-spacing:.1px}
-#pmLanguageSwitcher button.active{background:#ef244d;color:#fff;box-shadow:0 1px 5px rgba(239,36,77,.28)}
-#pmLanguageSwitcher>span{height:13px;width:1px;background:rgba(180,193,207,.35)}
-#pmLanguageSwitcher button:focus-visible{outline:2px solid #72d8ff;outline-offset:2px}
-@media(max-width:600px){#pmLanguageSwitcher{top:max(5px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}}
+/* Language switcher stays inside the announcement bar; never overlays page text */
+.topline{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;white-space:nowrap;min-width:0}
+.topline-message{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
+#pmLanguageSwitcher{position:static;inset:auto;z-index:21;flex:0 0 auto;display:flex;align-items:center;gap:1px;padding:2px;border:1px solid rgba(255,255,255,.38);border-radius:999px;background:rgba(12,17,24,.22);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;font-family:inherit}
+#pmLanguageSwitcher button{min-width:29px;height:22px;padding:0 5px;border:0;border-radius:999px;background:transparent;color:#fff;font:600 10px/1 system-ui,sans-serif;cursor:pointer;letter-spacing:0}
+#pmLanguageSwitcher button.active{background:#fff;color:#c51f35;box-shadow:none}
+#pmLanguageSwitcher>span{height:12px;width:1px;background:rgba(255,255,255,.5)}
+#pmLanguageSwitcher button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:600px){
+ .topline{gap:4px;padding:6px 7px}
+ .topline-message{font-size:clamp(7px,2.15vw,9px);letter-spacing:0}
+ #pmLanguageSwitcher{gap:0;padding:1px}
+ #pmLanguageSwitcher button{min-width:26px;height:20px;padding:0 4px;font-size:9px}
+}
