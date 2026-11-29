@@ -128,7 +128,7 @@ async function deleteCategory(name){
    if(names.includes(activeCategory))activeCategory="সব";
    toast("ক্যাটাগরি মুছে ফেলা হয়েছে। পণ্য All Products-এ থাকবে।");await refreshCategoryManager();await loadProducts();
  }
-let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false;
+let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false,bikeSelectorBrand="সব",bikeSelectorQuery="";
 async function loadBikeSelectorData(){
  if(!db)return;
  const [models,brands]=await Promise.all([
@@ -248,6 +248,17 @@ async function deleteBikeSelectorBrand(id){
  if(bikeSelectorBrand===brand.name)bikeSelectorBrand="সব";
  await refreshBikeSelectorData();toast("Filter মুছে ফেলা হয়েছে।");
 }
+async function updateBikeModelProductReferences(oldName,newName){
+ const {data:linked,error:readError}=await db.from("products").select("id,compatibility");
+ if(readError)throw readError;
+ for(const p of linked||[]){
+  const parts=String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!parts.some(x=>x.toLocaleLowerCase()===oldName.toLocaleLowerCase()))continue;
+  const next=newName===null?parts.filter(x=>x.toLocaleLowerCase()!==oldName.toLocaleLowerCase()):parts.map(x=>x.toLocaleLowerCase()===oldName.toLocaleLowerCase()?newName:x);
+  const {error}=await db.from("products").update({compatibility:[...new Set(next)].join(", ")}).eq("id",p.id);
+  if(error)throw error;
+ }
+}
 async function saveBikeSelectorModel(e){
  e.preventDefault();if(!bikeSelectorAdmin)return;
  const f=e.target,id=f.elements.id.value,name=f.elements.name.value.trim(),brand=f.elements.brand.value;
@@ -258,13 +269,7 @@ async function saveBikeSelectorModel(e){
  if(!id){const {error}=await db.from("bike_models").insert({name,brand});if(error){$("bikeModelInlineMessage").textContent="সেভ হয়নি: "+error.message;return}}
  else{
   const old=bikeSelectorModels.find(x=>String(x.id)===String(id));if(!old)return;
-  if(old.name!==name){
-   for(const p of products.filter(p=>String(p.compatibility||"").split(/[,/|;]+/).some(x=>x.trim().toLocaleLowerCase()===old.name.toLocaleLowerCase()))){
-    const compatibility=String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.toLocaleLowerCase()===old.name.toLocaleLowerCase()?name:x);
-    const {error}=await db.from("products").update({compatibility:[...new Set(compatibility)].join(", ")}).eq("id",p.id);
-    if(error){$("bikeModelInlineMessage").textContent="সংশ্লিষ্ট পণ্যের Compatibility বদলানো যায়নি: "+error.message;return}
-   }
-  }
+  if(old.name!==name){try{await updateBikeModelProductReferences(old.name,name)}catch(err){$("bikeModelInlineMessage").textContent="সংশ্লিষ্ট পণ্যের Compatibility বদলানো যায়নি: "+err.message;return}}
   const {error}=await db.from("bike_models").update({name,brand}).eq("id",id);
   if(error){$("bikeModelInlineMessage").textContent="আপডেট হয়নি: "+error.message;return}
  }
@@ -272,11 +277,7 @@ async function saveBikeSelectorModel(e){
 }
 async function deleteBikeSelectorModel(id){
  const model=bikeSelectorModels.find(x=>String(x.id)===String(id));if(!model||!confirm('"'+model.name+'" মুছে ফেলবেন? সংশ্লিষ্ট পণ্যের Compatibility থেকে শুধু এই মডেলটি সরানো হবে।'))return;
- for(const p of products.filter(p=>String(p.compatibility||"").split(/[,/|;]+/).some(x=>x.trim().toLocaleLowerCase()===model.name.toLocaleLowerCase()))){
-  const remaining=String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(x=>x&&x.toLocaleLowerCase()!==model.name.toLocaleLowerCase());
-  const {error}=await db.from("products").update({compatibility:remaining.join(", ")}).eq("id",p.id);
-  if(error){toast("পণ্যের Compatibility আপডেট হয়নি: "+error.message);return}
- }
+ try{await updateBikeModelProductReferences(model.name,null)}catch(err){toast("পণ্যের Compatibility আপডেট হয়নি: "+err.message);return}
  const {error}=await db.from("bike_models").delete().eq("id",id);
  if(error){toast("মডেল ডিলিট হয়নি: "+error.message);return}
  if($("bikeFilter").value===model.name){$("bikeFilter").value="";$("bikeSelectorCurrent").textContent="সব বাইকের পার্টস"}
