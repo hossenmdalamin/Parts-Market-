@@ -54,6 +54,27 @@ async function main() {
       }
     }
 
+    // Global Bengali/English switcher: default, live switching, persistence and page coverage.
+    await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+    await page.locator("#pmLanguageSwitcher").waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), "bn", "default language should be Bengali");
+    assert.equal((await page.locator("#searchBtn").innerText()).trim(), "খুঁজুন", "home page should start in Bengali");
+    await page.locator("#pmLanguageEn").click();
+    await page.waitForFunction(() => document.documentElement.lang === "en");
+    await page.waitForFunction(() => document.querySelector("#searchBtn")?.textContent.trim() === "Search");
+    assert.equal((await page.locator("#searchBtn").innerText()).trim(), "Search", "language should switch without reload");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#pmLanguageSwitcher").waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), "en", "selected language should persist after reload");
+    for (const path of ["/admin.html", "/product.html", "/track.html"]) {
+      await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+      await page.locator("#pmLanguageSwitcher").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "en", path + " should remember English");
+    }
+    await page.locator("#pmLanguageBn").click();
+    await page.waitForFunction(() => document.documentElement.lang === "bn");
+    assert.deepEqual(failures, [], "language switching should not throw uncaught JavaScript errors");
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
     assert(await page.locator(".hero-visual").count() === 1, "mobile home hero should remain present");
