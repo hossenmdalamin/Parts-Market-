@@ -79,11 +79,18 @@
   const maps={bn:reverse,en:translations};
   let current="bn",observer=null,queued=false;
   function clean(v){return String(v??"").replace(/\s+/g," ").trim()}
+  // Always display Bengali numerals as Western/English digits, regardless of UI language.
+  function englishDigits(value){
+    return String(value??"").replace(/[০-৯]/g,d=>String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+  }
   function translateValue(v,target){
     const raw=String(v??""),key=clean(raw),mapped=maps[target][key];
-    if(!mapped)return v;
-    const lead=raw.match(/^\s*/)?.[0]||"",tail=raw.match(/\s*$/)?.[0]||"";
-    return lead+mapped+tail;
+    let result=raw;
+    if(mapped){
+      const lead=raw.match(/^\s*/)?.[0]||"",tail=raw.match(/\s*$/)?.[0]||"";
+      result=lead+mapped+tail;
+    }
+    return englishDigits(result);
   }
   function translateNode(root){
     if(!root)return;
@@ -97,7 +104,7 @@
     });
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
     for(const n of nodes){const v=translateValue(n.nodeValue,current);if(v!==n.nodeValue)n.nodeValue=v}
-    const attrs=["placeholder","title","aria-label","alt"];
+    const attrs=["placeholder","title","aria-label","alt","value"];
     const els=root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");
     for(const el of els)for(const a of attrs){if(el.hasAttribute?.(a)){const v=translateValue(el.getAttribute(a),current);if(v!==el.getAttribute(a))el.setAttribute(a,v)}}
   }
@@ -119,6 +126,20 @@
     if(topline)topline.appendChild(wrap);else{wrap.classList.add("pm-language-floating");document.body.appendChild(wrap);}
     wrap.querySelector("#pmLanguageBn").addEventListener("click",()=>apply("bn"));
     wrap.querySelector("#pmLanguageEn").addEventListener("click",()=>apply("en"));
+    // Convert Bengali numerals entered or pasted into any form field as well.
+    document.addEventListener("input",event=>{
+      const el=event.target;
+      if(el&&typeof el.value==="string"){
+        const converted=englishDigits(el.value);
+        if(converted!==el.value){
+          const start=el.selectionStart,end=el.selectionEnd;
+          el.value=converted;
+          if(typeof el.setSelectionRange==="function"&&start!==null&&end!==null){
+            try{el.setSelectionRange(start,end)}catch(e){}
+          }
+        }
+      }
+    },true);
     let saved="bn";try{saved=localStorage.getItem(KEY)||"bn"}catch(e){}
     apply(saved);
     if(observer)observer.disconnect();
