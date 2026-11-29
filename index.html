@@ -23,7 +23,7 @@
   <header class="site-header">
     <a class="brand" href="./" id="siteBrand"><span class="brand-mark" id="brandMark">PM</span><img class="brand-logo" id="siteLogo" alt="PARTS MARKET logo" hidden><span><b id="siteBrandName">PARTS MARKET</b><small>RIDE • UPGRADE • REPEAT</small></span></a>
     <div class="search-wrap"><span class="search-symbol" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="পার্টস, এক্সেসরিজ বা বাইক মডেল খুঁজুন..."><button id="searchBtn" aria-label="Search">খুঁজুন</button></div>
-    <div class="store-filters"><select id="bikeFilter" aria-label="বাইক মডেল অনুযায়ী ফিল্টার"><option value="">সব বাইকের পার্টস</option></select><button type="button" id="wishlistToggle" class="wishlist-toggle" aria-pressed="false">♡ পছন্দের পণ্য <span id="wishlistCount">0</span></button><button type="button" id="wishlistClear" class="wishlist-clear" hidden>তালিকা খালি করুন</button></div>
+    <div class="store-filters"><button type="button" id="bikeSelectorOpen" class="bike-selector-open" aria-haspopup="dialog" aria-controls="bikeSelectorScreen"><span>🏍️ <b id="bikeSelectorCurrent">সব বাইকের পার্টস</b></span><span aria-hidden="true">⌄</span></button><select id="bikeFilter" class="bike-filter-native" aria-hidden="true" tabindex="-1"><option value="">সব বাইকের পার্টস</option></select><button type="button" id="wishlistToggle" class="wishlist-toggle" aria-pressed="false">♡ পছন্দের পণ্য <span id="wishlistCount">0</span></button><button type="button" id="wishlistClear" class="wishlist-clear" hidden>তালিকা খালি করুন</button></div>
     <nav aria-label="প্রধান নেভিগেশন"><a href="#products">শপ</a><a href="#categories">ক্যাটাগরি</a><a href="./track.html">অর্ডার ট্র্যাক</a><button class="cart-open" id="cartOpen"><span class="cart-word">কার্ট</span><span id="cartCount">0</span></button></nav>
   </header>
 
@@ -46,6 +46,15 @@
   </div>
   <div id="siteNewsTicker" class="site-news-ticker" hidden></div>
 
+  <section id="bikeSelectorScreen" class="bike-selector-screen" role="dialog" aria-modal="true" aria-labelledby="bikeSelectorTitle" hidden>
+    <header class="bike-selector-header"><button type="button" id="bikeSelectorBack" aria-label="ফিরে যান">←</button><h2 id="bikeSelectorTitle">বাইক নির্বাচন</h2><span class="bike-selector-header-mark">PARTS MARKET</span></header>
+    <div class="bike-selector-content">
+      <label class="bike-selector-search"><span aria-hidden="true">⌕</span><input id="bikeSelectorSearch" type="search" placeholder="বাইকের নাম লিখুন..." autocomplete="off"><button type="button" id="bikeSelectorClear" aria-label="সার্চ মুছুন" hidden>✕</button></label>
+      <div id="bikeSelectorBrands" class="bike-selector-brands" aria-label="ব্র্যান্ড ফিল্টার"></div>
+      <div class="bike-selector-list-head"><span>বাইকের মডেল</span><small id="bikeSelectorCount"></small></div>
+      <div id="bikeSelectorOptions" class="bike-selector-options"></div>
+    </div>
+  </section>
   <main>
     <section class="hero hero-premium">
       <div class="hero-copy">
