@@ -8,6 +8,11 @@ const serviceKey = process.env.SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_
 assert.ok(apiUrl, "API_URL is required (use supabase status -o env)");
 assert.ok(anonKey, "ANON_KEY is required");
 assert.ok(serviceKey, "SERVICE_ROLE_KEY is required for disposable local test setup");
+const apiHost = new URL(apiUrl).hostname.toLowerCase();
+const privateHost = /^10\\./.test(apiHost) || /^192\\.168\\./.test(apiHost) ||
+  /^172\\.(1[6-9]|2\\d|3[01])\\./.test(apiHost);
+assert.ok(["localhost", "127.0.0.1", "::1"].includes(apiHost) || privateHost,
+  "Safety stop: this test only runs against a local/private Supabase URL, never production");
 
 async function request(path, { method = "GET", key = anonKey, token = key, body, headers = {} } = {}) {
   const response = await fetch(apiUrl + path, {
@@ -40,6 +45,9 @@ const objectPath = "ci-smoke/" + suffix + ".png";
 let customerId = null;
 let adminId = null;
 let uploaded = false;
+let fixtureOrderId = null;
+const fixtureProductId = "10000000-0000-4000-8000-000000000001";
+let originalFixturePrice = null;
 
 async function createUser(email) {
   const result = await request("/auth/v1/admin/users", {
@@ -82,6 +90,21 @@ try {
   await createProfile(customerId, "customer");
   await createProfile(adminId, "admin");
 
+  const fixtureOrder = await request("/rest/v1/orders", {
+    method: "POST", key: serviceKey, token: serviceKey,
+    headers: { Prefer: "return=representation" },
+    body: [{ customer_name: "Local RLS Fixture", phone: "01700000000", address: "Local test address" }]
+  });
+  assert.equal(fixtureOrder.response.status, 201, "service role should create disposable RLS fixture order: " + fixtureOrder.raw);
+  fixtureOrderId = fixtureOrder.data[0].id;
+
+  const fixtureProduct = await request(
+    "/rest/v1/products?id=eq." + fixtureProductId + "&select=id,price",
+    { key: anonKey, token: anonKey }
+  );
+  assert.equal(fixtureProduct.data.length, 1, "local seed product should exist for RLS test");
+  originalFixturePrice = fixtureProduct.data[0].price;
+
   const customer = await signIn(customerEmail);
   const admin = await signIn(adminEmail);
 
@@ -99,6 +122,41 @@ try {
   );
   assert.ok(otherProfile.response.ok, "cross-profile query should be handled by RLS");
   assert.equal(otherProfile.data.length, 0, "customer cannot read another user's profile");
+
+  const customerOrders = await request(
+    "/rest/v1/orders?id=eq." + fixtureOrderId + "&select=id",
+    { key: anonKey, token: customer.access_token }
+  );
+  assert.ok(customerOrders.response.ok, "customer order query should be handled by RLS");
+  assert.equal(customerOrders.data.length, 0, "customer cannot read admin order records");
+
+  const adminOrders = await request(
+    "/rest/v1/orders?id=eq." + fixtureOrderId + "&select=id",
+    { key: anonKey, token: admin.access_token }
+  );
+  assert.ok(adminOrders.response.ok, "admin order query should succeed");
+  assert.equal(adminOrders.data.length, 1, "admin can read order records");
+
+  const customerProductUpdate = await request(
+    "/rest/v1/products?id=eq." + fixtureProductId,
+    { method: "PATCH", key: anonKey, token: customer.access_token,
+      headers: { Prefer: "return=representation" }, body: { price: 1 } }
+  );
+  assert.ok(customerProductUpdate.response.ok, "customer update query should be handled by RLS");
+  const unchangedProduct = await request(
+    "/rest/v1/products?id=eq." + fixtureProductId + "&select=price",
+    { key: anonKey, token: anonKey }
+  );
+  assert.equal(Number(unchangedProduct.data[0].price), Number(originalFixturePrice),
+    "customer cannot change product prices");
+
+  const adminProductUpdate = await request(
+    "/rest/v1/products?id=eq." + fixtureProductId,
+    { method: "PATCH", key: anonKey, token: admin.access_token,
+      headers: { Prefer: "return=representation" }, body: { price: Number(originalFixturePrice) + 1 } }
+  );
+  assert.ok(adminProductUpdate.response.ok, "admin can update local product records");
+  assert.equal(adminProductUpdate.data.length, 1, "admin product update affects the fixture row");
 
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=", "base64");
   const uploadPath = "/storage/v1/object/product-images/" + objectPath;
@@ -146,8 +204,19 @@ try {
   assert.ok(deleteResponse.ok, "admin can delete product image: " + await deleteResponse.text());
   uploaded = false;
 
-  console.log("PASS: local Auth login, profile RLS, customer/anon upload denial, admin Storage upload/delete, and public image read.");
+  console.log("PASS: local Auth login, profile/order/product RLS, customer/anon upload denial, admin Storage upload/delete, and public image read.");
 } finally {
+  if (originalFixturePrice !== null) {
+    await request("/rest/v1/products?id=eq." + fixtureProductId, {
+      method: "PATCH", key: serviceKey, token: serviceKey,
+      headers: { Prefer: "return=minimal" }, body: { price: originalFixturePrice }
+    }).catch(() => {});
+  }
+  if (fixtureOrderId !== null) {
+    await request("/rest/v1/orders?id=eq." + fixtureOrderId, {
+      method: "DELETE", key: serviceKey, token: serviceKey
+    }).catch(() => {});
+  }
   if (uploaded && adminId) {
     const login = await request("/auth/v1/token?grant_type=password", {
       method: "POST", key: anonKey, token: anonKey,
