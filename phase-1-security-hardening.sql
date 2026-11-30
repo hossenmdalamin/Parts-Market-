@@ -15,14 +15,14 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.profiles
     WHERE id = auth.uid()
       AND role IN ('admin', 'main_admin')
   );
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.is_main_admin()
 RETURNS boolean
@@ -30,14 +30,14 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.profiles
     WHERE id = auth.uid()
       AND role = 'main_admin'
   );
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.is_admin_user()
 RETURNS boolean
@@ -45,14 +45,14 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.profiles
     WHERE id = auth.uid()
       AND role IN ('admin', 'main_admin')
   );
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
@@ -61,7 +61,7 @@ GRANT EXECUTE ON FUNCTION public.is_main_admin() TO authenticated;
 REVOKE ALL ON FUNCTION public.is_admin_user() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin_user() TO authenticated;
 
-DO $
+DO $$
 DECLARE
   function_signature text;
   function_signatures text[] := ARRAY[
