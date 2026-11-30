@@ -195,16 +195,16 @@ VALUES ('SAVE20',20,true,1,0);
 
 -- Positive path: variant price/stock + coupon + delivery charge + order item.
 DO $$
-DECLARE order_id bigint; saved_total numeric; red_stock integer; blue_stock integer;
+DECLARE v_order_id bigint; saved_total numeric; red_stock integer; blue_stock integer;
 BEGIN
-  order_id := public.place_order(
+  v_order_id := public.place_order(
     'Test address, Dhaka', 'SAVE20', 'Test Customer', 'inside_dhaka', 80,
     '[{"product_id":"00000000-0000-4000-8000-000000000002","quantity":2,"selected_color":"Red"}]'::jsonb,
     'Automated integration test', '123', '01700000000'
   );
-  SELECT total INTO saved_total FROM public.orders WHERE id=order_id;
+  SELECT total INTO saved_total FROM public.orders WHERE id=v_order_id;
   IF saved_total <> 310 THEN RAISE EXCEPTION 'Expected total 310, got %', saved_total; END IF;
-  IF (SELECT count(*) FROM public.order_items oi WHERE oi.order_id=order_id AND oi.unit_price=125 AND oi.selected_color='Red' AND oi.quantity=2) <> 1
+  IF (SELECT count(*) FROM public.order_items oi WHERE oi.order_id=v_order_id AND oi.unit_price=125 AND oi.selected_color='Red' AND oi.quantity=2) <> 1
     THEN RAISE EXCEPTION 'Order item did not preserve variant price/color/quantity'; END IF;
   SELECT (v->>'stock')::integer INTO red_stock FROM public.products p, jsonb_array_elements(p.variants) v
     WHERE p.id='00000000-0000-4000-8000-000000000002' AND v->>'name'='Red';
