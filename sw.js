@@ -57,21 +57,21 @@ self.addEventListener("fetch", (event) => {
   // Static same-origin assets: return a cached copy immediately and refresh
   // it in the background. This speeds up repeat visits while keeping versioned
   // asset URLs and the network-first HTML strategy available for deployments.
-  event.respondWith((async () => {
-    const cached = await caches.match(request);
-    const refresh = fetch(request).then((response) => {
-      if (response && response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME)
-          .then((cache) => cache.put(request, copy))
-          .catch(() => {});
-      }
-      return response;
-    });
-    if (cached) {
-      event.waitUntil(refresh.then(() => undefined).catch(() => {}));
-      return cached;
+  const refresh = fetch(request).then((response) => {
+    if (response && response.ok) {
+      const copy = response.clone();
+      return caches.open(CACHE_NAME)
+        .then((cache) => cache.put(request, copy))
+        .then(() => response);
     }
-    return refresh.catch(() => caches.match(request));
-  })());
+    return response;
+  });
+  // Extend the service-worker event synchronously; waitUntil must not be
+  // registered later from inside an asynchronous callback.
+  event.waitUntil(refresh.then(() => undefined).catch(() => {}));
+  event.respondWith(
+    caches.match(request)
+      .then((cached) => cached || refresh)
+      .catch(() => refresh.catch(() => caches.match(request)))
+  );
 });
