@@ -64,7 +64,7 @@ assert.doesNotMatch(resolver, /redirect:\s*"follow"/, "automatic redirects must 
 assert.match(resolver, /if \(!isAllowed\(nextUrl\)\)/, "every redirect target must be allowlisted");
 assert.match(resolver, /hop < 5/, "redirect loop must be bounded");
 assert.ok(resolver.includes("!url.username && !url.password"), "TikTok URLs must not contain user credentials");
-assert.ok(resolver.includes("!url.username && !url.password"), "TikTok URLs must not contain user credentials");
+assert.ok(resolver.includes('!url.port || url.port === "443"'), "TikTok URLs must use the default HTTPS port");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
 assert.match(serviceWorker, /url\.pathname\.startsWith\("\/api\/"\)/, "API responses must bypass the service worker cache");
