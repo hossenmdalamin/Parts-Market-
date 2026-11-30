@@ -1,0 +1,45 @@
+name: Checkout Database Integration Tests
+
+on:
+  push:
+    branches: [checkout-test-environment]
+    paths:
+      - "tests/checkout-integration.sql"
+      - ".github/workflows/checkout-database-integration.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/checkout-integration.sql"
+      - ".github/workflows/checkout-database-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-checkout-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: parts_market_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d parts_market_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run isolated checkout integration tests
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -h 127.0.0.1 -U postgres -d parts_market_test             -v ON_ERROR_STOP=1 -f tests/checkout-integration.sql
