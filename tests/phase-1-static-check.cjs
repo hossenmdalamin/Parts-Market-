@@ -1,0 +1,74 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const app = fs.readFileSync("app.js", "utf8");
+const helpersStart = app.indexOf("function readStoredArray");
+const helpersEnd = app.indexOf("\nlet appliedCoupon", helpersStart);
+assert.notEqual(helpersStart, -1, "safe storage helpers must exist");
+assert.notEqual(helpersEnd, -1, "safe storage helpers must precede app initialization");
+
+function makeStorage(initial = {}, blocked = false) {
+  const values = new Map(Object.entries(initial));
+  return {
+    values,
+    getItem(key) {
+      if (blocked) throw new Error("storage blocked");
+      return values.has(key) ? values.get(key) : null;
+    },
+    setItem(key, value) {
+      if (blocked) throw new Error("storage blocked");
+      values.set(key, String(value));
+    },
+    removeItem(key) {
+      if (blocked) throw new Error("storage blocked");
+      values.delete(key);
+    }
+  };
+}
+
+const localStorage = makeStorage({
+  valid: JSON.stringify(["one", "two"]),
+  malformed: "{not-json",
+  wrongType: JSON.stringify({ cart: [] })
+});
+const sessionStorage = makeStorage({ direct: JSON.stringify([{ id: "p1", qty: 1 }]) });
+const context = {
+  localStorage,
+  sessionStorage,
+  console: { warn() {} },
+  JSON
+};
+vm.runInNewContext(app.slice(helpersStart, helpersEnd), context);
+
+assert.equal(JSON.stringify(vm.runInNewContext('readStoredArray("valid")', context)), '["one","two"]');
+assert.equal(JSON.stringify(vm.runInNewContext('readStoredArray("direct", "session")', context)), '[{"id":"p1","qty":1}]');
+assert.equal(JSON.stringify(vm.runInNewContext('readStoredArray("malformed")', context)), "[]");
+assert.equal(localStorage.values.has("malformed"), false, "malformed JSON should be cleared");
+assert.equal(JSON.stringify(vm.runInNewContext('readStoredArray("wrongType")', context)), "[]");
+assert.equal(localStorage.values.has("wrongType"), false, "unexpected storage shapes should be cleared");
+
+const blockedContext = {
+  localStorage: makeStorage({}, true),
+  sessionStorage: makeStorage({}, true),
+  console: { warn() {} },
+  JSON
+};
+vm.runInNewContext(app.slice(helpersStart, helpersEnd), blockedContext);
+assert.equal(JSON.stringify(vm.runInNewContext('readStoredArray("cart")', blockedContext)), "[]");
+assert.equal(vm.runInNewContext('writeStoredValue("cart", [])', blockedContext), false);
+
+const resolver = fs.readFileSync("functions/api/resolve-tiktok.js", "utf8");
+assert.match(resolver, /redirect:\s*"manual"/, "TikTok redirects must be validated manually");
+assert.doesNotMatch(resolver, /redirect:\s*"follow"/, "automatic redirects must not bypass host validation");
+assert.match(resolver, /if \(!isAllowed\(nextUrl\)\)/, "every redirect target must be allowlisted");
+assert.match(resolver, /hop < 5/, "redirect loop must be bounded");
+
+const migration = fs.readFileSync("phase-1-security-hardening.sql", "utf8");
+assert.match(migration, /ALTER FUNCTION %s SET search_path = %L/);
+assert.match(migration, /to_regprocedure\(function_signature\)/);
+
+const config = fs.readFileSync("config.js", "utf8");
+assert.doesNotMatch(config, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, "service role secrets must never be shipped to the browser");
+
+console.log("Phase 1 static security and storage checks passed.");
