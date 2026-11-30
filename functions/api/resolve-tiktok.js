@@ -15,7 +15,7 @@ function json(data, status = 200) {
 }
 
 function isAllowed(url) {
-  return url.protocol === "https:" && ALLOWED_HOSTS.has(url.hostname.toLowerCase());
+  return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443") && ALLOWED_HOSTS.has(url.hostname.toLowerCase());
 }
 
 function videoIdFromUrl(value) {
