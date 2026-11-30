@@ -252,6 +252,10 @@
     "অর্ডার #":"Order #",
     ") স্থায়ীভাবে মুছে ফেলতে চান? এই অর্ডারের পণ্যের বিস্তারিতও মুছে যাবে।":") permanently? The product details for this order will also be deleted."
   });
+  Object.assign(translations,{
+    "পণ্যগুলো এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।":"Products could not be loaded. Check your internet connection and try again.",
+    "আবার চেষ্টা করুন":"Try Again"
+  });
   const reverse=Object.fromEntries(Object.entries(translations).map(([bn,en])=>[en,bn]));
   const maps={bn:reverse,en:translations};
   let current="bn",observer=null,queued=false;
