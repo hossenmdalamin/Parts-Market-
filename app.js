@@ -564,7 +564,7 @@ Order Status: Pending — অগ্রিম পেমেন্ট যাচা�
 
   // Direct orders use a separate payload and must preserve the existing cart.
   if (directOrderItems?.length) {
-    sessionStorage.removeItem("pm_direct_order");
+    removeStoredValue("pm_direct_order", "session");
     directOrderItems = null;
   } else {
     cart = [];
