@@ -53,17 +53,30 @@ It does not connect to or change production.
 
 ## Start the local stack
 
-From the repository root:
+From the repository root, with Docker running and Supabase CLI installed:
 
 ```sh
-supabase --version
-supabase start
-supabase db reset
-supabase test db
+bash scripts/start-local-supabase.sh
+```
+
+The script starts the stack, rebuilds only the local database, loads disposable demo data, checks that
+the API URL is local/private, and creates the ignored `config.local.js` using only the local anon key.
+
+In a second terminal, serve the website:
+
+```sh
+python3 -m http.server 5500
+```
+
+Open http://localhost:5500. Stop the services when finished:
+
+```sh
+bash scripts/stop-local-supabase.sh
 ```
 
 The first `supabase start` downloads the local Supabase service images and can take several minutes.
-The CLI prints the local API URL, publishable/anon key, service-role key, and Studio URL.
+The CLI prints the local API URL, publishable/anon key, service-role key, and Studio URL. On Windows,
+run the scripts from WSL or Git Bash with Docker Desktop running.
 
 Local service endpoints:
 
