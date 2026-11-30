@@ -1,0 +1,39 @@
+name: Checkout Contract Tests
+
+on:
+  push:
+    branches: [checkout-test-environment]
+    paths:
+      - "app.js"
+      - "supabase/coupon-management.sql"
+      - "tests/checkout-contract-check.cjs"
+      - ".github/workflows/checkout-contract-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "supabase/coupon-management.sql"
+      - "tests/checkout-contract-check.cjs"
+      - ".github/workflows/checkout-contract-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkout-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check checkout JavaScript syntax
+        run: node --check app.js
+      - name: Run checkout RPC contract tests
+        run: node tests/checkout-contract-check.cjs
+      - name: Run existing Phase 1 regression tests
+        run: node tests/phase-1-static-check.cjs
