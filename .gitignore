@@ -1,2 +1,10 @@
 config.js
 .DS_Store
+
+# Local-only development configuration and Supabase CLI state
+.env.local
+.env.*.local
+config.js.backup
+supabase/.temp/
+supabase/.branches/
+.supabase/
