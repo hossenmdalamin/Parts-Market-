@@ -69,6 +69,6 @@ assert.match(migration, /ALTER FUNCTION %s SET search_path = %L/);
 assert.match(migration, /to_regprocedure\(function_signature\)/);
 
 const config = fs.readFileSync("config.js", "utf8");
-assert.equal(/SUPABASE_SERVICE_ROLE_KEY\\s*[:=]/i.test(config), false, "service role secrets must never be shipped to the browser");
+assert.equal(/SUPABASE_SERVICE_ROLE_KEY\s*[:=]/i.test(config), false, "service role secrets must never be shipped to the browser");
 
 console.log("Phase 1 static security and storage checks passed.");
