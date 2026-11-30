@@ -100,7 +100,16 @@ It does not reset or modify the hosted production database.
 
 ## Automated checks
 
-GitHub Actions starts a disposable local Supabase stack, applies all migrations, runs pgTAP
-schema smoke tests and end-to-end checkout RPC tests against the actual migrated local database, then runs
-the checkout RPC contract and existing static regression checks.
-No hosted Supabase secrets are required.
+GitHub Actions starts a disposable local Supabase stack, applies all migrations and local seed data, then runs:
+
+- pgTAP schema smoke tests and end-to-end checkout RPC tests against the migrated database
+- Real local Auth user creation and password sign-in
+- Customer profile/order/product RLS isolation and admin access checks
+- Anonymous/customer Storage upload denial, admin image upload/delete, and public image read
+- Existing checkout contract and Phase 1 static regression checks
+- Browser smoke tests for storefront, product detail, order tracking, and admin pages
+
+The workflow runs on relevant pushes to `main`, the local development branches, and pull requests to `main`.
+All test users, orders, product edits, uploaded images, and seed fixtures are confined to the disposable local stack.
+No hosted Supabase secrets are required. The service-role key is used only inside the CI runner and the local admin
+bootstrap script; it is never written to a browser configuration file.
