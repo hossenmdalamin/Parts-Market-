@@ -1,0 +1,72 @@
+# Parts Market — Full Local Supabase Development Setup
+
+This branch adds a reproducible local Supabase stack for development and automated tests.
+It is intentionally separate from the hosted production project.
+
+## Safety boundary
+
+- The local project ID is `parts-market-local`; it is not linked to the hosted project.
+- Do not run `supabase link`, `supabase db push`, or `supabase migration up --linked` for this workflow.
+- Never put a production database password, service-role key, or customer data in this branch.
+- The baseline migration contains schema and policies only. It does not copy production users, products, orders, coupons, inventory, Storage files, or secrets.
+- Local Auth users, database rows, and Storage objects are disposable.
+- Do not point the browser at the production Supabase URL while testing.
+
+## Requirements
+
+- Docker Desktop (Windows/macOS) or Docker Engine (Linux)
+- Node.js 22 or newer for the existing JavaScript checks
+- Supabase CLI (current stable release)
+
+## Start the local stack
+
+From the repository root:
+
+```sh
+supabase --version
+supabase start
+supabase db reset
+supabase test db
+```
+
+The first `supabase start` downloads the local Supabase service images and can take several minutes.
+The CLI prints the local API URL, publishable/anon key, service-role key, and Studio URL.
+
+Local service endpoints:
+
+- API: http://127.0.0.1:54321
+- Database: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+- Studio: http://127.0.0.1:54323
+- Inbucket email inbox: http://127.0.0.1:54324
+
+## Connect the Parts Market browser app safely
+
+The repository's `config.js` is intentionally git-ignored because it contains browser configuration.
+Before switching it, make a local backup of your existing `config.js`. Use only the local API URL and local publishable/anon key printed by `supabase status`:
+
+```sh
+supabase status
+```
+
+Set `window.PM_CONFIG.SUPABASE_URL` to `http://127.0.0.1:54321` and
+`window.PM_CONFIG.SUPABASE_ANON_KEY` to the local publishable/anon key.
+Never put the local service-role key in `config.js`. Restore your backup when finished.
+
+Serve the repository on a local web server (for example, `npx http-server . -p 5500`)
+and open http://localhost:5500. Auth confirmation emails can be inspected in Inbucket.
+
+## Reset and stop
+
+```sh
+supabase db reset
+supabase stop
+```
+
+`supabase db reset` destroys and recreates only the local database, then reapplies committed migrations.
+It does not reset or modify the hosted production database.
+
+## Automated checks
+
+GitHub Actions starts a disposable local Supabase stack, applies all migrations, runs the pgTAP
+schema smoke tests, and runs the checkout RPC contract plus existing static regression checks.
+No hosted Supabase secrets are required.
