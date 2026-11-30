@@ -8,3 +8,4 @@ config.js.backup
 supabase/.temp/
 supabase/.branches/
 .supabase/
+config.local.js

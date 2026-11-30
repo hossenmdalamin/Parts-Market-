@@ -2,28 +2,44 @@ name: Local Supabase Development Tests
 
 on:
   push:
-    branches: [local-supabase-development]
+    branches: [main, local-supabase-development, local-supabase-complete]
     paths:
       - "supabase/**"
-      - "tests/checkout-contract-check.cjs"
-      - "tests/phase-1-static-check.cjs"
+      - "config-loader.js"
+      - "config.local.example.js"
+      - "index.html"
+      - "admin.html"
+      - "product.html"
+      - "track.html"
+      - "tests/**"
+      - "scripts/**"
       - ".github/workflows/local-supabase-tests.yml"
   pull_request:
     branches: [main]
     paths:
       - "supabase/**"
-      - "tests/checkout-contract-check.cjs"
-      - "tests/phase-1-static-check.cjs"
+      - "config-loader.js"
+      - "config.local.example.js"
+      - "index.html"
+      - "admin.html"
+      - "product.html"
+      - "track.html"
+      - "tests/**"
+      - "scripts/**"
       - ".github/workflows/local-supabase-tests.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: local-supabase-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   local-supabase:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -36,16 +52,37 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.4.0
 
-      - name: Validate migration and start isolated Supabase stack
+      - name: Start isolated local Supabase stack and apply migrations + seed
         run: |
           supabase --version
           supabase start
           supabase db reset
 
-      - name: Run database smoke tests
+      - name: Export disposable local Supabase credentials
+        shell: bash
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          printf 'API_URL=%s\nANON_KEY=%s\nSERVICE_ROLE_KEY=%s\n' "$API_URL" "$ANON_KEY" "$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+
+      - name: Run database schema and checkout integration tests
         run: supabase test db
+
+      - name: Run isolated Auth, profile RLS and Storage permission tests
+        run: node tests/local-auth-storage-smoke.mjs
+
+      - name: Validate local helper script syntax
+        run: |
+          node --check config-loader.js
+          node --check tests/local-auth-storage-smoke.mjs
+          node --check tests/local-app-browser-smoke.cjs
+          node --check scripts/create-local-admin.mjs
+          bash -n scripts/start-local-supabase.sh
+          bash -n scripts/stop-local-supabase.sh
 
       - name: Run checkout RPC contract checks
         run: node tests/checkout-contract-check.cjs
@@ -53,6 +90,39 @@ jobs:
       - name: Run existing Phase 1 regression checks
         run: node tests/phase-1-static-check.cjs
 
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Configure browser for the disposable local project
+        run: |
+          cat > config.local.js <<EOF
+          window.PM_CONFIG = {
+            SUPABASE_URL: "$API_URL",
+            SUPABASE_ANON_KEY: "$ANON_KEY"
+          };
+          EOF
+
+      - name: Start local Parts Market web server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/parts-market-server.log 2>&1 &
+          echo $! > /tmp/parts-market-server.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/parts-market-server.log
+          exit 1
+
+      - name: Run storefront, product, tracking and admin browser smoke tests
+        run: node tests/local-app-browser-smoke.cjs
+
       - name: Stop local Supabase services
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo "Supabase CLI was not installed; no local stack was started."
+          fi
