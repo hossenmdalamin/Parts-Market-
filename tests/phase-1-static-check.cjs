@@ -67,7 +67,7 @@ assert.ok(resolver.includes("!url.username && !url.password"), "TikTok URLs must
 assert.ok(resolver.includes('!url.port || url.port === "443"'), "TikTok URLs must use the default HTTPS port");
 
 const translations = fs.readFileSync("i18n.js", "utf8");
-assert.match(translations, /Products could not be loaded\\. Check your internet connection and try again\\./);
+assert.ok(translations.includes("Products could not be loaded. Check your internet connection and try again."), "product loading error needs an English translation");
 assert.match(translations, /"আবার চেষ্টা করুন":"Try Again"/);
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
