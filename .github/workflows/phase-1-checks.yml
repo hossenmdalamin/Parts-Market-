@@ -5,6 +5,8 @@ on:
     branches: [phase-1-hardening]
     paths:
       - "app.js"
+      - "index.html"
+      - "sw.js"
       - "functions/api/**"
       - "phase-1-security-hardening.sql"
       - "tests/phase-1-static-check.cjs"
