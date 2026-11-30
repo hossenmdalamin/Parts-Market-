@@ -12,6 +12,39 @@ It is intentionally separate from the hosted production project.
 - Local Auth users, database rows, and Storage objects are disposable.
 - Do not point the browser at the production Supabase URL while testing.
 
+## Local demo data and browser configuration
+
+The local database is seeded with clearly labelled `[LOCAL DEMO]` products, sample bike brands/models,
+categories, and local store settings. These fixtures are created only by `supabase db reset` and are not
+copied to the hosted database.
+
+All customer-facing and admin HTML pages load `config-loader.js`. On localhost and private LAN hosts it
+loads only the ignored `config.local.js`; it never falls back to the production `config.js`. On the
+published domain it continues to load the existing production config.
+
+Create the local browser config from the template:
+
+```sh
+cp config.local.example.js config.local.js
+supabase status -o env
+```
+
+Replace the local anon key placeholder with the `ANON_KEY` from local status. Keep the service-role key
+out of browser config. `config.local.js` is git-ignored.
+
+To create a local-only admin account, export the local status variables and supply a new password:
+
+```sh
+eval "$(supabase status -o env)"
+export PM_LOCAL_ADMIN_EMAIL="local-admin@example.test"
+export PM_LOCAL_ADMIN_PASSWORD="use-a-new-local-only-password"
+export PM_LOCAL_ADMIN_ROLE="main_admin"
+node scripts/create-local-admin.mjs
+```
+
+The script creates the user in local Auth and inserts its profile using the local service-role key.
+It does not connect to or change production.
+
 ## Requirements
 
 - Docker Desktop (Windows/macOS) or Docker Engine (Linux)
