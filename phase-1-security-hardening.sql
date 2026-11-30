@@ -1,13 +1,67 @@
--- Parts Market Phase 1: harden SECURITY DEFINER function search paths.
+-- Parts Market Phase 1: harden admin role checks and SECURITY DEFINER search paths.
 -- Run this once in the Supabase SQL Editor after the existing Parts Market
--- migrations. This does not change table data, RLS policies, or business logic.
+-- migrations. This does not change table data or RLS policy definitions.
 --
 -- Supabase recommends an empty search_path for SECURITY DEFINER functions.
 -- All current Parts Market function bodies use schema-qualified application
 -- objects (public.* and auth.*), while PostgreSQL built-ins remain available
 -- through the implicit pg_catalog lookup.
 
-DO $$
+-- Keep the two admin role checks consistent across the main dashboard,
+-- category/model managers, and the legacy coupon policy.
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE id = auth.uid()
+      AND role IN ('admin', 'main_admin')
+  );
+$;
+
+CREATE OR REPLACE FUNCTION public.is_main_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE id = auth.uid()
+      AND role = 'main_admin'
+  );
+$;
+
+CREATE OR REPLACE FUNCTION public.is_admin_user()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE id = auth.uid()
+      AND role IN ('admin', 'main_admin')
+  );
+$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_main_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_main_admin() TO authenticated;
+REVOKE ALL ON FUNCTION public.is_admin_user() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin_user() TO authenticated;
+
+DO $
 DECLARE
   function_signature text;
   function_signatures text[] := ARRAY[
