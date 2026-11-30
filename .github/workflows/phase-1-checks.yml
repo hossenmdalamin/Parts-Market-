@@ -42,6 +42,7 @@ jobs:
           node --check track.js
           node --check ticker.js
           node --check i18n.js
+          node --check sw.js
           node --input-type=module --check < worker.js
           node --input-type=module --check < functions/api/resolve-facebook.js
           node --input-type=module --check < functions/api/resolve-tiktok.js
