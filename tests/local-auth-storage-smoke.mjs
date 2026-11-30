@@ -10,7 +10,7 @@ assert.ok(anonKey, "ANON_KEY is required");
 assert.ok(serviceKey, "SERVICE_ROLE_KEY is required for disposable local test setup");
 const apiHost = new URL(apiUrl).hostname.toLowerCase();
 const privateHost = /^10\./.test(apiHost) || /^192\.168\./.test(apiHost) ||
-  /^172\.(1[6-9]|2\\d|3[01])\./.test(apiHost);
+  /^172\.(1[6-9]|2\d|3[01])\./.test(apiHost);
 assert.ok(["localhost", "127.0.0.1", "::1"].includes(apiHost) || privateHost,
   "Safety stop: this test only runs against a local/private Supabase URL, never production");
 
