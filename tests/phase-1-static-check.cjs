@@ -65,9 +65,9 @@ assert.match(resolver, /if \(!isAllowed\(nextUrl\)\)/, "every redirect target mu
 assert.match(resolver, /hop < 5/, "redirect loop must be bounded");
 
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
-assert.match(serviceWorker, /url\\.pathname\\.startsWith\\("\/api\/"\\)/, "API responses must bypass the service worker cache");
-assert.match(serviceWorker, /const cached = await caches\\.match\\(request\\)/, "static assets should be served from cache first");
-assert.match(serviceWorker, /event\\.waitUntil\\(refresh/, "cached assets should refresh in the background");
+assert.match(serviceWorker, /url\.pathname\.startsWith\("\/api\/"\)/, "API responses must bypass the service worker cache");
+assert.match(serviceWorker, /const cached = await caches\.match\(request\)/, "static assets should be served from cache first");
+assert.match(serviceWorker, /event\.waitUntil\(refresh/, "cached assets should refresh in the background");
 
 const migration = fs.readFileSync("phase-1-security-hardening.sql", "utf8");
 assert.match(migration, /ALTER FUNCTION %s SET search_path = %L/);
