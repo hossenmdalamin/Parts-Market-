@@ -66,6 +66,10 @@ assert.match(resolver, /hop < 5/, "redirect loop must be bounded");
 assert.ok(resolver.includes("!url.username && !url.password"), "TikTok URLs must not contain user credentials");
 assert.ok(resolver.includes('!url.port || url.port === "443"'), "TikTok URLs must use the default HTTPS port");
 
+const translations = fs.readFileSync("i18n.js", "utf8");
+assert.match(translations, /Products could not be loaded\\. Check your internet connection and try again\\./);
+assert.match(translations, /"আবার চেষ্টা করুন":"Try Again"/);
+
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
 assert.match(serviceWorker, /url\.pathname\.startsWith\("\/api\/"\)/, "API responses must bypass the service worker cache");
 assert.match(serviceWorker, /const cached = await caches\.match\(request\)/, "static assets should be served from cache first");
