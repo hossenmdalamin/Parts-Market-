@@ -52,7 +52,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.4.0
 
       - name: Start isolated local Supabase stack and apply migrations + seed
         run: |
@@ -111,4 +111,9 @@ jobs:
 
       - name: Stop local Supabase services
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo "Supabase CLI was not installed; no local stack was started."
+          fi
