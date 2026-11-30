@@ -42,7 +42,7 @@ if (isDirectCheckoutRoute) {
   else removeStoredValue("pm_direct_order", "session");
 } else { removeStoredValue("pm_direct_order", "session"); }
 function checkoutItems(){ return directOrderItems?.length ? directOrderItems : cart; }
-let products = [], categories = [], cart = readStoredArray("pm_cart"), activeCategory = "সব", currentUser = null, wishlistIds = readStoredArray("pm_wishlist"), wishlistMode = false;
+let products = [], categories = [], cart = readStoredArray("pm_cart"), activeCategory = "সব", currentUser = null, wishlistIds = readStoredArray("pm_wishlist"), wishlistMode = false, productLoadError = "";
 let compareIds = readStoredArray("pm_compare").map(String).slice(0,3);
 const $ = (id) => document.getElementById(id);
 const money = (n) => "৳" + Number(n || 0).toLocaleString("en-BD");
@@ -165,7 +165,8 @@ async function loadProducts(){
  if(grid)grid.innerHTML='<div class="loading">পণ্য লোড হচ্ছে...</div>';
  if(db){
   const {data,error}=await db.from("products").select("*").eq("active",true).order("created_at",{ascending:false});
-  if(!error)products=data||[];else{console.error("Product load:",error);products=[]}
+  if(!error){products=data||[];productLoadError="";}
+  else{console.error("Product load:",error);products=[];productLoadError="পণ্যগুলো এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"}
   await loadBikeSelectorData();
   const fromProducts=[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))];
   bikeModelOptions=bikeSelectorModels.length?bikeSelectorModels.map(x=>x.name):fromProducts;
@@ -395,6 +396,12 @@ function updateWishlistButton(){
 }
 function openProductImageViewer(src,alt="পণ্যের ছবি"){const old=document.getElementById("productImageViewer");if(old)old.remove();const viewer=document.createElement("div");viewer.id="productImageViewer";viewer.className="product-image-viewer";const close=document.createElement("button");close.type="button";close.className="product-image-viewer-close";close.textContent="✕";close.setAttribute("aria-label","ছবি বন্ধ করুন");const img=document.createElement("img");img.src=src;img.alt=alt;viewer.append(close,img);document.body.appendChild(viewer);document.body.style.overflow="hidden";const dismiss=()=>{viewer.remove();document.body.style.overflow="";document.removeEventListener("keydown",onKey)};const onKey=e=>{if(e.key==="Escape")dismiss()};close.onclick=dismiss;viewer.addEventListener("click",e=>{if(e.target===viewer)dismiss()});document.addEventListener("keydown",onKey)}
 function renderProducts(){
+ if(productLoadError){
+  $("productCount").textContent="—";
+  $("productGrid").innerHTML='<div class="empty" role="status"><p>'+esc(productLoadError)+'</p><button type="button" class="ghost" data-retry-products>আবার চেষ্টা করুন</button></div>';
+  $("productGrid").querySelector("[data-retry-products]")?.addEventListener("click",()=>loadProducts());
+  return;
+ }
  const term=$("search").value.trim().toLowerCase(),bike=$("bikeFilter")?.value||"";
  const selectedCategories=activeCategory==="সব"?null:[activeCategory,...categories.filter(c=>c.parent_name===activeCategory).map(c=>c.name)];
  const list=products.filter(p=>{
