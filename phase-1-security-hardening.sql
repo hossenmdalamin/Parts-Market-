@@ -84,6 +84,15 @@ BEGIN
         to_regprocedure(function_signature),
         ''
       );
+
+      IF function_signature = 'public.record_admin_login()' THEN
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', to_regprocedure(function_signature));
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', to_regprocedure(function_signature));
+      ELSIF function_signature = 'public.get_coupon_discount(text)'
+         OR function_signature LIKE 'public.place_order(%' THEN
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', to_regprocedure(function_signature));
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon, authenticated', to_regprocedure(function_signature));
+      END IF;
     END IF;
   END LOOP;
 END
