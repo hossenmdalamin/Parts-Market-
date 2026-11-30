@@ -54,3 +54,5 @@ assert.match(checkoutSql, /INSERT INTO public\.orders[\s\S]*?INSERT INTO public\
   "SQL must persist the order and its line items");
 
 console.log("Checkout RPC contract checks passed. No live order or stock was changed.");
+
+// CI trigger: keep this test file as the checkout contract gate.
