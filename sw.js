@@ -1,4 +1,4 @@
-const CACHE_NAME = "parts-market-pwa-i18n-v1";
+const CACHE_NAME = "parts-market-pwa-phase1-v1";
 const APP_SHELL = [
   "./index.html",
   "./track.html",
@@ -31,6 +31,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // API responses may contain dynamic or order-related data; never cache them
+  // in the offline app shell.
+  if (url.pathname.startsWith("/api/")) return;
 
   // HTML pages: prefer the live version, fall back to the saved page offline.
   if (request.mode === "navigate") {
@@ -51,16 +54,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static same-origin assets: network first, cached copy when offline.
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request))
-  );
+  // Static same-origin assets: return a cached copy immediately and refresh
+  // it in the background. This speeds up repeat visits while keeping versioned
+  // asset URLs and the network-first HTML strategy available for deployments.
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    const refresh = fetch(request).then((response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME)
+          .then((cache) => cache.put(request, copy))
+          .catch(() => {});
+      }
+      return response;
+    });
+    if (cached) {
+      event.waitUntil(refresh.then(() => undefined).catch(() => {}));
+      return cached;
+    }
+    return refresh.catch(() => caches.match(request));
+  })());
 });

@@ -15,7 +15,7 @@ function json(data, status = 200) {
 }
 
 function isAllowed(url) {
-  return url.protocol === "https:" && ALLOWED_HOSTS.has(url.hostname.toLowerCase());
+  return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443") && ALLOWED_HOSTS.has(url.hostname.toLowerCase());
 }
 
 function videoIdFromUrl(value) {
@@ -58,19 +58,29 @@ export async function onRequestGet({ request }) {
     // TikTok's oEmbed endpoint expects a video page URL. Expand vt/vm short
     // links first, then ask the official oEmbed endpoint for the video ID.
     if (!id && ["vt.tiktok.com", "vm.tiktok.com"].includes(original.hostname.toLowerCase())) {
-      try {
-        const redirectResponse = await fetch(original.href, {
-          redirect: "follow",
+      // Resolve redirects manually and validate every hop before making the
+      // next outbound request. Automatic redirect following could otherwise
+      // fetch an arbitrary host before the final URL is checked.
+      let currentUrl = original;
+      for (let hop = 0; hop < 5; hop += 1) {
+        const redirectResponse = await fetch(currentUrl.href, {
+          redirect: "manual",
           headers: { "user-agent": "Mozilla/5.0 (compatible; PartsMarketEmbed/3.0)" }
         });
-        const finalUrl = new URL(redirectResponse.url || original.href);
-        if (!isAllowed(finalUrl)) return json({ error: "TikTok redirected to an unsupported host." }, 502);
-        canonicalUrl = finalUrl.href;
-        id = videoIdFromUrl(finalUrl);
-      } catch (redirectError) {
-        // The oEmbed lookup below still gets a chance with the original link.
-        console.warn("TikTok short-link redirect failed", String(redirectError?.message || redirectError));
+        if (![301, 302, 303, 307, 308].includes(redirectResponse.status)) break;
+        const location = redirectResponse.headers.get("location");
+        if (!location) break;
+        const nextUrl = new URL(location, currentUrl);
+        if (!isAllowed(nextUrl)) {
+          return json({ error: "TikTok redirected to an unsupported host." }, 502);
+        }
+        currentUrl = nextUrl;
+        if (hop === 4) {
+          return json({ error: "TikTok returned too many redirects." }, 502);
+        }
       }
+      canonicalUrl = currentUrl.href;
+      id = videoIdFromUrl(currentUrl);
     }
 
     if (!id) id = await requestOembed(canonicalUrl);

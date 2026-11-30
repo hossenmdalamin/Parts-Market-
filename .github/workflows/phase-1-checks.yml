@@ -1,0 +1,51 @@
+name: Phase 1 Security and Reliability Checks
+
+on:
+  push:
+    branches: [phase-1-hardening]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "i18n.js"
+      - "sw.js"
+      - "functions/api/**"
+      - "phase-1-security-hardening.sql"
+      - "tests/phase-1-static-check.cjs"
+      - ".github/workflows/phase-1-checks.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "functions/api/**"
+      - "phase-1-security-hardening.sql"
+      - "tests/phase-1-static-check.cjs"
+      - ".github/workflows/phase-1-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-security-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check admin.js
+          node --check product.js
+          node --check track.js
+          node --check ticker.js
+          node --check i18n.js
+          node --check sw.js
+          node --input-type=module --check < worker.js
+          node --input-type=module --check < functions/api/resolve-facebook.js
+          node --input-type=module --check < functions/api/resolve-tiktok.js
+      - name: Run Phase 1 security and storage regression checks
+        run: node tests/phase-1-static-check.cjs
