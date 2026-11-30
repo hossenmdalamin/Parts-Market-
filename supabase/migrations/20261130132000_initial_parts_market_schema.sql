@@ -400,7 +400,7 @@ $$;
 create or replace function public.rls_auto_enable()
 returns event_trigger
 language plpgsql security definer set search_path = 'pg_catalog'
-as $
+as $function$
 declare
   cmd record;
   tbl name;
@@ -422,7 +422,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$function$;
 
 -- Preserve the deployed admin permission model.
 alter table public.profiles enable row level security;
