@@ -87,7 +87,8 @@ jobs:
       - name: Run checkout RPC contract checks
         run: node tests/checkout-contract-check.cjs
 
-      - name: Multi-level category navigation contract tests\n        run: node tests/category-navigation-contract.cjs
+      - name: Multi-level category navigation contract tests
+        run: node tests/category-navigation-contract.cjs
 
       - name: Run existing Phase 1 regression checks
         run: node tests/phase-1-static-check.cjs
