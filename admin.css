@@ -91,3 +91,19 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Mobile admin fixes: keep product controls in one row and anchor pending badge to its tab. */
+#nav button{position:relative}
+#pendingBadge{position:absolute;top:4px;right:7px;transform:none;z-index:2;min-width:22px;text-align:center;pointer-events:none}
+.product-admin-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.product-admin-row>.product-admin-info{display:block;min-width:0;overflow-wrap:anywhere}
+.product-admin-row .actions{display:grid;grid-template-columns:repeat(4,max-content);align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+.product-admin-row .actions button{min-width:0;white-space:nowrap;padding:8px 9px}
+@media(max-width:760px){
+  #nav button{position:relative}
+  #pendingBadge{top:2px;right:4px;transform:none}
+  .product-admin-row{grid-template-columns:minmax(0,1fr);gap:9px;align-items:start}
+  .product-admin-row .actions{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .product-admin-row .actions button{width:100%;padding:8px 3px;font-size:clamp(11px,2.8vw,14px);text-align:center}
+}
