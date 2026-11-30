@@ -396,6 +396,34 @@ begin
 end;
 $$;
 
+-- Retain the deployed DDL guard function. No event trigger is attached to it in production.
+create or replace function public.rls_auto_enable()
+returns event_trigger
+language plpgsql security definer set search_path = 'pg_catalog'
+as $
+declare
+  cmd record;
+  tbl name;
+begin
+  for cmd in
+    select *
+    from pg_event_trigger_ddl_commands()
+    where command_tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      and object_type in ('table','partitioned table')
+  loop
+    if cmd.schema_name is not null and cmd.schema_name = 'public' then
+      begin
+        select c.relname into tbl from pg_catalog.pg_class c where c.oid = cmd.objid;
+        execute format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);
+        raise log 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
+      exception when others then
+        raise log 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
+      end;
+    end if;
+  end loop;
+end;
+$;
+
 -- Preserve the deployed admin permission model.
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
@@ -474,6 +502,7 @@ create policy "main admin can read login history" on public.admin_login_history
 for select to authenticated using (is_main_admin());
 
 -- RPC privileges: no anonymous access to admin helper functions.
+revoke all on function public.rls_auto_enable() from public, anon, authenticated;
 revoke all on function public.is_admin() from public, anon, authenticated;
 revoke all on function public.is_main_admin() from public, anon, authenticated;
 revoke all on function public.is_admin_user() from public, anon, authenticated;
