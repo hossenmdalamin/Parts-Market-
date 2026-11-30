@@ -91,3 +91,15 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Product action controls: 25% smaller, always kept together on mobile. */
+.product-admin-row .product-admin-info{min-width:0;flex:1 1 100%}
+.product-admin-row .actions{display:flex;flex-wrap:nowrap;gap:5px;flex:0 0 auto}
+.product-admin-row .actions button{padding:5.25px 7.5px;font-size:75%;white-space:nowrap}
+@media(max-width:760px){
+  .product-admin-row{align-items:flex-start;flex-wrap:wrap;gap:8px}
+  .product-admin-row .actions{width:100%;justify-content:flex-start;flex-wrap:nowrap}
+  .product-admin-row .actions button{padding:5.25px 7.5px;font-size:75%;min-width:0}
+  nav button{position:relative}
+  nav button i{position:absolute;transform:translate(20px,-17px)}
+}
