@@ -67,6 +67,7 @@ It does not reset or modify the hosted production database.
 
 ## Automated checks
 
-GitHub Actions starts a disposable local Supabase stack, applies all migrations, runs the pgTAP
-schema smoke tests, and runs the checkout RPC contract plus existing static regression checks.
+GitHub Actions starts a disposable local Supabase stack, applies all migrations, runs pgTAP
+schema smoke tests and end-to-end checkout RPC tests against the actual migrated local database, then runs
+the checkout RPC contract and existing static regression checks.
 No hosted Supabase secrets are required.
