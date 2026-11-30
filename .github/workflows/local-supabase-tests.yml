@@ -75,6 +75,15 @@ jobs:
       - name: Run isolated Auth, profile RLS and Storage permission tests
         run: node tests/local-auth-storage-smoke.mjs
 
+      - name: Validate local helper script syntax
+        run: |
+          node --check config-loader.js
+          node --check tests/local-auth-storage-smoke.mjs
+          node --check tests/local-app-browser-smoke.cjs
+          node --check scripts/create-local-admin.mjs
+          bash -n scripts/start-local-supabase.sh
+          bash -n scripts/stop-local-supabase.sh
+
       - name: Run checkout RPC contract checks
         run: node tests/checkout-contract-check.cjs
 
