@@ -79,31 +79,32 @@ function categoryVisual(name){
  if(/accessor|এক্সেস/.test(n))return "✨";
  return "🏁";
 }
-function categoryPhoto(root,children){
- const names=[root.name,...children.map(c=>c.name)];
- const match=products.find(p=>names.includes(p.category)&&(p.image_url||p.image));
- return match?(match.image_url||match.image):"";
-}
+function getCategoryChildren(name){return categories.filter(c=>c.parent_name===name)}
+function getCategoryDescendants(name,includeSelf=true,seen=new Set()){const out=includeSelf?[name]:[];if(seen.has(name))return out;seen.add(name);for(const c of getCategoryChildren(name))out.push(...getCategoryDescendants(c.name,true,seen));return out}
+function getCategoryPath(name){const path=[],seen=new Set();let c=categories.find(x=>x.name===name);while(c&&!seen.has(c.name)){seen.add(c.name);path.unshift(c.name);c=categories.find(x=>x.name===c.parent_name)}return path}
+function categoryPhoto(root,children=[]){const names=[root.name,...children.flatMap(c=>getCategoryDescendants(c.name))];const p=products.find(x=>names.includes(x.category)&&(x.image_url||x.image));return p?(p.image_url||p.image):""}
 function renderCategories(){
- const grid=$("categoryGrid");if(!grid)return;
- const roots=categories.filter(c=>!c.parent_name);
- if(!window.expandedCategory||!roots.some(c=>c.name===window.expandedCategory))window.expandedCategory=roots[0]?.name||"";
- const rows=roots.map((root,i)=>{
-  const children=categories.filter(c=>c.parent_name===root.name);
-  const expanded=window.expandedCategory===root.name;
-  const photo=categoryPhoto(root,children);
-  const itemCount=products.filter(p=>[root.name,...children.map(c=>c.name)].includes(p.category)).length;
-  return '<section class="category-accordion-item '+(expanded?'expanded':'')+'"><button type="button" class="category-accordion-trigger '+(activeCategory===root.name?'active':'')+'" data-root-category="'+esc(root.name)+'" aria-expanded="'+expanded+'"><span class="category-card-visual">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'')+'</span><span class="category-card-copy"><b>'+esc(root.name)+'</b><small>'+itemCount+'টি পণ্য · '+children.length+'টি সাব-ক্যাটাগরি</small></span><span class="category-accordion-chevron">'+(expanded?'⌃':'⌄')+'</span></button>'+(expanded?'<div class="category-accordion-panel">'+(children.length?children.map(ch=>'<button type="button" class="category-subitem '+(activeCategory===ch.name?'active':'')+'" data-category="'+esc(ch.name)+'"><span>'+esc(ch.name)+'</span><span class="category-subitem-arrow">›</span></button>').join(""):'<p class="category-accordion-empty">এখনো কোনো সাব-ক্যাটাগরি যোগ করা হয়নি।</p>')+'</div>':'')+'</section>';
- }).join("");
- grid.innerHTML='<div class="category-accordion"><button type="button" class="category-all-button '+(activeCategory==="সব"?'active':'')+'" data-category="সব"><b>সব পণ্য দেখুন</b><span class="category-subitem-arrow">›</span></button>'+rows+'</div>';
- grid.querySelectorAll("[data-root-category]").forEach(b=>b.onclick=()=>{const name=b.dataset.rootCategory;window.expandedCategory=window.expandedCategory===name?"":name;activeCategory=name;renderCategories();renderProducts()});
- grid.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderCategories();renderProducts();$("products")?.scrollIntoView({behavior:"smooth",block:"start"})});
+ const grid=$("categoryGrid");if(!grid)return;const roots=categories.filter(c=>!c.parent_name),activePath=activeCategory==="সব"?[]:getCategoryPath(activeCategory);
+ const tree=(parent,depth=0,seen=new Set())=>getCategoryChildren(parent).filter(c=>!seen.has(c.name)).map(c=>{const next=new Set(seen);next.add(c.name);const children=getCategoryChildren(c.name),expanded=window.expandedCategory===c.name||activePath.includes(c.name),count=products.filter(p=>getCategoryDescendants(c.name).includes(p.category)).length;return '<div class="pm-category-node"><div class="pm-category-node-row"><button type="button" class="pm-category-expand" data-cat-expand="'+esc(c.name)+'" aria-expanded="'+expanded+'"><span class="pm-category-icon">'+categoryVisual(c.name)+'</span><span class="pm-category-name">'+esc(c.name)+'</span><small>'+count+'</small><span class="pm-category-chevron">'+(children.length?(expanded?'−':'+'):'›')+'</span></button><button type="button" class="pm-category-view" data-category="'+esc(c.name)+'">দেখুন</button></div>'+(expanded&&children.length?'<div class="pm-category-children">'+tree(c.name,depth+1,next)+'</div>':'')+'</div>'}).join("");
+ grid.innerHTML='<div class="pm-category-launcher"><button type="button" class="pm-category-open" id="pmCategoryOpen" aria-haspopup="dialog" aria-expanded="false"><span class="pm-category-open-icon">☷</span><span><b>Categories</b><small>ক্যাটাগরি থেকে পণ্য খুঁজুন</small></span><span class="pm-category-open-count">'+categories.length+'</span><span>⌄</span></button><button type="button" class="pm-category-clear" data-category="সব">সব পণ্য</button></div><section class="pm-category-dialog" id="pmCategoryDialog" role="dialog" aria-modal="true" aria-label="Product categories" hidden><header class="pm-category-dialog-head"><button type="button" id="pmCategoryBack" class="pm-category-back" aria-label="পেছনে যান"><span aria-hidden="true">←</span> Back</button><div><b>ক্যাটাগরি ব্রাউজ করুন</b><small>Main Category → Sub-category → Products</small></div></header><div class="pm-category-breadcrumb"><button type="button" data-category="সব">সব পণ্য</button>'+(activePath.length?' / '+activePath.map(esc).join(' / '):'')+'</div><div class="pm-category-tree">'+roots.map(root=>{const children=getCategoryChildren(root.name),expanded=window.expandedCategory===root.name||activePath.includes(root.name),count=products.filter(p=>getCategoryDescendants(root.name).includes(p.category)).length;return '<div class="pm-category-root"><div class="pm-category-node-row"><button type="button" class="pm-category-expand" data-cat-expand="'+esc(root.name)+'" aria-expanded="'+expanded+'"><span class="pm-category-icon">'+categoryVisual(root.name)+'</span><span class="pm-category-name">'+esc(root.name)+'</span><small>'+count+'</small><span class="pm-category-chevron">'+(children.length?(expanded?'−':'+'):'›')+'</span></button><button type="button" class="pm-category-view" data-category="'+esc(root.name)+'">পণ্য দেখুন</button></div>'+(expanded&&children.length?'<div class="pm-category-children">'+tree(root.name,1,new Set([root.name]))+'</div>':'')+'</div>'}).join('')+'</div></section>';
+ const setOpen=value=>{
+  const d=$("pmCategoryDialog"),trigger=$("pmCategoryOpen");if(!d)return;
+  window.clearTimeout(window.pmCategoryCloseTimer);
+  if(value){
+   d.hidden=false;document.body.classList.add("pm-category-active");trigger?.setAttribute("aria-expanded","true");
+   window.requestAnimationFrame(()=>d.classList.add("is-open"));
+   $("pmCategoryBack")?.focus();
+  }else{
+   d.classList.remove("is-open");document.body.classList.remove("pm-category-active");trigger?.setAttribute("aria-expanded","false");
+   window.pmCategoryCloseTimer=window.setTimeout(()=>{if(!d.classList.contains("is-open"))d.hidden=true;},260);
+   trigger?.focus();
+  }
+ };
+ $("pmCategoryOpen").onclick=()=>setOpen(true);$("pmCategoryBack").onclick=()=>setOpen(false);
+ $("pmCategoryDialog").onclick=e=>{const x=e.target.closest("[data-cat-expand]");if(x){window.expandedCategory=window.expandedCategory===x.dataset.catExpand?"":x.dataset.catExpand;renderCategories();const d=$("pmCategoryDialog");if(d){d.hidden=false;window.requestAnimationFrame(()=>d.classList.add("is-open"));}document.body.classList.add("pm-category-active");$("pmCategoryOpen")?.setAttribute("aria-expanded","true");return}const y=e.target.closest("[data-category]");if(y){activeCategory=y.dataset.category;setOpen(false);renderCategories();renderProducts();$("products")?.scrollIntoView({behavior:"smooth",block:"start"})}};
+ document.onkeydown=e=>{if(e.key==="Escape"&&$("pmCategoryDialog")&&!$("pmCategoryDialog").hidden)setOpen(false)};
 }
-function renderCategoryOptions(selected=""){
-  const select=$("productCategory");if(!select)return;
-  select.innerHTML='<option value="">ক্যাটাগরি নেই (Uncategorized)</option>'+categories.map(c=>'<option value="'+esc(c.name)+'">'+(c.parent_name?esc(c.parent_name)+' / ':'')+esc(c.name)+'</option>').join("");
-  if(selected&&categories.some(c=>c.name===selected))select.value=selected;
-}
+function renderCategoryOptions(selected=""){const select=$("productCategory");if(!select)return;select.innerHTML='<option value="">ক্যাটাগরি নেই (Uncategorized)</option>'+categories.map(c=>'<option value="'+esc(c.name)+'">'+esc(getCategoryPath(c.name).join(" / "))+'</option>').join("");if(selected&&categories.some(c=>c.name===selected))select.value=selected}
 function renderCategoryParentOptions(selected="",exclude=""){
   const select=$("categoryParent");if(!select)return;
   select.innerHTML='<option value="">মূল ক্যাটাগরি (Parent)</option>'+categories.filter(c=>!c.parent_name&&c.name!==exclude).map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+'</option>').join("");
@@ -403,7 +404,7 @@ function renderProducts(){
   return;
  }
  const term=$("search").value.trim().toLowerCase(),bike=$("bikeFilter")?.value||"";
- const selectedCategories=activeCategory==="সব"?null:[activeCategory,...categories.filter(c=>c.parent_name===activeCategory).map(c=>c.name)];
+ const selectedCategories=activeCategory==="সব"?null:getCategoryDescendants(activeCategory);
  const list=products.filter(p=>{
   const compatibility=String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim().toLocaleLowerCase()).filter(Boolean);
   const isUniversal=compatibility.some(x=>x==="universal");
