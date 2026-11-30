@@ -12,8 +12,8 @@ assert.ok(email, "Set PM_LOCAL_ADMIN_EMAIL");
 assert.ok(password && password.length >= 12, "Set PM_LOCAL_ADMIN_PASSWORD (at least 12 characters)");
 assert.ok(["admin", "main_admin"].includes(role), "Role must be admin or main_admin");
 const apiHost = new URL(apiUrl).hostname.toLowerCase();
-const privateHost = /^10\\./.test(apiHost) || /^192\\.168\\./.test(apiHost) ||
-  /^172\\.(1[6-9]|2\\d|3[01])\\./.test(apiHost);
+const privateHost = /^10\./.test(apiHost) || /^192\.168\./.test(apiHost) ||
+  /^172\.(1[6-9]|2\\d|3[01])\./.test(apiHost);
 assert.ok(["localhost", "127.0.0.1", "::1"].includes(apiHost) || privateHost,
   "Safety stop: local admin bootstrap refuses non-local/private Supabase URLs");
 
