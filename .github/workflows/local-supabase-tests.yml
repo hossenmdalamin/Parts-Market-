@@ -1,0 +1,58 @@
+name: Local Supabase Development Tests
+
+on:
+  push:
+    branches: [local-supabase-development]
+    paths:
+      - "supabase/**"
+      - "tests/checkout-contract-check.cjs"
+      - "tests/phase-1-static-check.cjs"
+      - ".github/workflows/local-supabase-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "tests/checkout-contract-check.cjs"
+      - "tests/phase-1-static-check.cjs"
+      - ".github/workflows/local-supabase-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Validate migration and start isolated Supabase stack
+        run: |
+          supabase --version
+          supabase start
+          supabase db reset
+
+      - name: Run database smoke tests
+        run: supabase test db
+
+      - name: Run checkout RPC contract checks
+        run: node tests/checkout-contract-check.cjs
+
+      - name: Run existing Phase 1 regression checks
+        run: node tests/phase-1-static-check.cjs
+
+      - name: Stop local Supabase services
+        if: always()
+        run: supabase stop --no-backup
