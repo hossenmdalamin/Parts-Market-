@@ -6,6 +6,7 @@ on:
     paths:
       - "app.js"
       - "index.html"
+      - "i18n.js"
       - "sw.js"
       - "functions/api/**"
       - "phase-1-security-hardening.sql"
