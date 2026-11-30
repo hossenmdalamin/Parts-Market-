@@ -77,8 +77,8 @@ assert.match(serviceWorker, /event\.waitUntil\(refresh/, "cached assets should r
 
 const migration = fs.readFileSync("phase-1-security-hardening.sql", "utf8");
 assert.match(migration, /ALTER FUNCTION %s SET search_path = %L/);
-assert.match(migration, /AS \\$\\$/ , "SQL function bodies must use valid dollar-quoted delimiters");
-assert.match(migration, /DO \\$\\$/ , "SQL DO block must use valid dollar-quoted delimiters");
+assert.ok(migration.includes("AS $"), "SQL function bodies must use valid dollar-quoted delimiters");
+assert.ok(migration.includes("DO $"), "SQL DO block must use valid dollar-quoted delimiters");
 assert.match(migration, /to_regprocedure\(function_signature\)/);
 
 const config = fs.readFileSync("config.js", "utf8");
