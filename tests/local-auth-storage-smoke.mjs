@@ -102,13 +102,17 @@ try {
 
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=", "base64");
   const uploadPath = "/storage/v1/object/product-images/" + objectPath;
-  const customerUpload = await request(uploadPath, {
-    method: "POST", key: anonKey, token: customer.access_token,
-    headers: { "Content-Type": "image/png", "x-upsert": "false" },
-    body: undefined
+  const customerUploadResponse = await fetch(apiUrl + uploadPath, {
+    method: "POST",
+    headers: {
+      apikey: anonKey,
+      Authorization: "Bearer " + customer.access_token,
+      "Content-Type": "image/png",
+      "x-upsert": "false"
+    },
+    body: png
   });
-  // Send binary body separately because the JSON helper is intentionally JSON-only.
-  assertDenied(customerUpload, "customer must not upload product images");
+  assertDenied({ response: customerUploadResponse }, "customer must not upload product images");
 
   const anonymousUploadResponse = await fetch(apiUrl + uploadPath, {
     method: "POST",
