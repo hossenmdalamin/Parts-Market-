@@ -36,10 +36,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Run isolated checkout integration tests
-        env:
-          PGPASSWORD: test_only_password
         run: |
-          psql -h 127.0.0.1 -U postgres -d parts_market_test             -v ON_ERROR_STOP=1 -f tests/checkout-integration.sql
+          container_id="$(docker ps --filter 'ancestor=postgres:17' --format '{{.ID}}' | head -n 1)"
+          test -n "$container_id"
+          docker exec -i "$container_id" psql -U postgres -d parts_market_test \
+            -v ON_ERROR_STOP=1 < tests/checkout-integration.sql
