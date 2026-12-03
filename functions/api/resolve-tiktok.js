@@ -8,14 +8,15 @@ function json(data, status = 200) {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=300",
+      "cache-control": "no-store",
       "x-content-type-options": "nosniff"
     }
   });
 }
 
 function isAllowed(url) {
-  return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443") && ALLOWED_HOSTS.has(url.hostname.toLowerCase());
+  return url.protocol === "https:" && !url.username && !url.password
+    && (!url.port || url.port === "443") && ALLOWED_HOSTS.has(url.hostname.toLowerCase());
 }
 
 function videoIdFromUrl(value) {
@@ -55,12 +56,7 @@ export async function onRequestGet({ request }) {
     let canonicalUrl = original.href;
     let id = videoIdFromUrl(original);
 
-    // TikTok's oEmbed endpoint expects a video page URL. Expand vt/vm short
-    // links first, then ask the official oEmbed endpoint for the video ID.
     if (!id && ["vt.tiktok.com", "vm.tiktok.com"].includes(original.hostname.toLowerCase())) {
-      // Resolve redirects manually and validate every hop before making the
-      // next outbound request. Automatic redirect following could otherwise
-      // fetch an arbitrary host before the final URL is checked.
       let currentUrl = original;
       for (let hop = 0; hop < 5; hop += 1) {
         const redirectResponse = await fetch(currentUrl.href, {
@@ -75,9 +71,7 @@ export async function onRequestGet({ request }) {
           return json({ error: "TikTok redirected to an unsupported host." }, 502);
         }
         currentUrl = nextUrl;
-        if (hop === 4) {
-          return json({ error: "TikTok returned too many redirects." }, 502);
-        }
+        if (hop === 4) return json({ error: "TikTok returned too many redirects." }, 502);
       }
       canonicalUrl = currentUrl.href;
       id = videoIdFromUrl(currentUrl);
@@ -93,6 +87,7 @@ export async function onRequestGet({ request }) {
 
     return json({ id, canonicalUrl });
   } catch (error) {
-    return json({ error: "TikTok embed lookup failed.", detail: String(error?.message || error).slice(0, 300) }, 502);
+    console.error("TikTok embed lookup failed:", error?.name || "Error");
+    return json({ error: "TikTok embed lookup failed." }, 502);
   }
 }
