@@ -11,7 +11,7 @@ function showMfaPanel({enrolling=false,qr="",secret=""}={}){
 async function ensureAdminMfa(){
  const listed=await db.auth.mfa.listFactors();
  if(listed.error){msg('loginMsg','MFA যাচাই করা যায়নি: '+listed.error.message);return false}
- const allFactors=listed.data?.totp||[];
+ const allFactors=listed.data?.all?.filter(x=>x.factor_type==='totp')||listed.data?.totp||[];
  const factors=allFactors.filter(x=>x.status==='verified');
  let enrolling=false,qr="",secret="";
  if(factors.length){
@@ -24,7 +24,7 @@ async function ensureAdminMfa(){
    const removed=await db.auth.mfa.unenroll({factorId:pending.id});
    if(removed.error){msg('loginMsg','অসম্পূর্ণ MFA সেটআপ পরিষ্কার করা যায়নি: '+removed.error.message);return false}
   }
-  const enrolled=await db.auth.mfa.enroll({factorType:'totp'});
+  const enrolled=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'Parts Market Admin Authenticator'});
   if(enrolled.error){msg('loginMsg','MFA সেটআপ শুরু করা যায়নি: '+enrolled.error.message);return false}
   pmMfaFactorId=enrolled.data.id;qr=enrolled.data.totp?.qr_code||'';secret=enrolled.data.totp?.secret||'';enrolling=true;
  }
