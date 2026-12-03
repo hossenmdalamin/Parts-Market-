@@ -103,7 +103,7 @@ assert.match(apiFallback, /application\/json/);
 
 const headersFile = fs.readFileSync("_headers", "utf8");
 for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Strict-Transport-Security"]) {
-  assert.ok(headersFile.includes(header), \`static responses must include \${header}\`);
+  assert.ok(headersFile.includes(header), "static responses must include " + header);
 }
 
 for (const file of ["functions/api/resolve-facebook.js", "functions/api/resolve-tiktok.js"]) {
