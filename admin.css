@@ -103,3 +103,5 @@
   nav button{position:relative}
   nav button i{position:absolute;transform:translate(20px,-17px)}
 }
+
+.pm-turnstile{display:flex;justify-content:center;min-height:66px;margin:12px 0}.pm-turnstile iframe{max-width:100%}
