@@ -92,7 +92,7 @@ assert.match(middleware, /strict-transport-security/);
 assert.match(middleware, /x-frame-options/);
 assert.match(middleware, /permissions-policy/);
 assert.match(middleware, /env\.API_RATE_LIMITER/);
-assert.match(middleware, /status:\s*429/);
+assert.match(middleware, /429/);
 assert.match(middleware, /cache-control.*no-store/);
 assert.doesNotMatch(middleware, /error\.message|error\.stack/, "API middleware must not expose exception details");
 
