@@ -28,9 +28,10 @@ async function ensureAdminMfa(){
   if(enrolled.error){msg('loginMsg','MFA সেটআপ শুরু করা যায়নি: '+enrolled.error.message);return false}
   pmMfaFactorId=enrolled.data.id;qr=enrolled.data.totp?.qr_code||'';secret=enrolled.data.totp?.secret||'';enrolling=true;
  }
- const challenge=await db.auth.mfa.challenge({factorId:pmMfaFactorId});
- if(challenge.error){msg('loginMsg','MFA কোড তৈরি করা যায়নি: '+challenge.error.message);return false}
- pmMfaChallengeId=challenge.data.id;
+ // Challenge is created only when the user submits the current TOTP code.
+ // This minimizes the time between challenge and verification, avoiding IP changes
+ // during QR scanning / waiting for the next authenticator code.
+ pmMfaChallengeId='';
  showMfaPanel({enrolling,qr,secret});
  return false;
 }
@@ -39,8 +40,13 @@ async function verifyAdminMfa(){
  if(!/^[0-9]{6}$/.test(code)){msg('loginMsg','৬ সংখ্যার সঠিক কোড লিখুন।');return}
  $('pmMfaVerify').disabled=true;msg('loginMsg','MFA কোড যাচাই হচ্ছে...');
  try{
+  // Create a fresh challenge immediately before verification so the two
+  // requests are less likely to be affected by mobile-network IP rotation.
+  const challenge=await db.auth.mfa.challenge({factorId:pmMfaFactorId});
+  if(challenge.error){msg('loginMsg','নতুন MFA Challenge তৈরি হয়নি: '+challenge.error.message);return}
+  pmMfaChallengeId=challenge.data.id;
   const verified=await db.auth.mfa.verify({factorId:pmMfaFactorId,challengeId:pmMfaChallengeId,code});
-  if(verified.error){msg('loginMsg','কোড যাচাই হয়নি: '+verified.error.message);return}
+  if(verified.error){pmMfaChallengeId='';msg('loginMsg','কোড যাচাই হয়নি: '+verified.error.message+'। আবার চেষ্টা করুন।');return}
   $('pmMfaPanel').hidden=true;pmMfaFactorId='';pmMfaChallengeId='';
   await authView(pmMfaRecordLogin);
  }catch(error){msg('loginMsg','MFA যাচাইয়ে সমস্যা: '+(error.message||String(error)))}
