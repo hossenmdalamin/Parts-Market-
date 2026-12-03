@@ -85,3 +85,29 @@ const config = fs.readFileSync("config.js", "utf8");
 assert.equal(/SUPABASE_SERVICE_ROLE_KEY\s*[:=]/i.test(config), false, "service role secrets must never be shipped to the browser");
 
 console.log("Phase 1 static security and storage checks passed.");
+
+
+const middleware = fs.readFileSync("functions/_middleware.js", "utf8");
+assert.match(middleware, /strict-transport-security/);
+assert.match(middleware, /x-frame-options/);
+assert.match(middleware, /permissions-policy/);
+assert.match(middleware, /env\.API_RATE_LIMITER/);
+assert.match(middleware, /status:\s*429/);
+assert.match(middleware, /cache-control.*no-store/);
+assert.doesNotMatch(middleware, /error\.message|error\.stack/, "API middleware must not expose exception details");
+
+const apiFallback = fs.readFileSync("functions/api/[[path]].js", "utf8");
+assert.match(apiFallback, /status:\s*404/);
+assert.match(apiFallback, /API endpoint not found/);
+assert.match(apiFallback, /application\/json/);
+
+const headersFile = fs.readFileSync("_headers", "utf8");
+for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Strict-Transport-Security"]) {
+  assert.ok(headersFile.includes(header), \`static responses must include \${header}\`);
+}
+
+for (const file of ["functions/api/resolve-facebook.js", "functions/api/resolve-tiktok.js"]) {
+  const source = fs.readFileSync(file, "utf8");
+  assert.match(source, /cache-control": "no-store"/);
+  assert.doesNotMatch(source, /detail:\s*String\(error|responseExcerpt|metaError/, "public API errors must not expose upstream details");
+}
