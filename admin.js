@@ -1,7 +1,7 @@
 const CFG=window.PM_CONFIG||{},db=window.supabase?.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);const $=id=>document.getElementById(id),money=n=>'৳'+Number(n||0).toLocaleString('en-US'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let user=null,isMainAdmin=false,products=[],categories=[],orders=[],orderItems=[],coupons=[],bikeModels=[],filter='all';let selectedGalleryFiles=[];function msg(id,t){$(id).textContent=t}function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}function page(p){if(p==='login-history'&&!isMainAdmin){p='dashboard';toast('এই তথ্য শুধু Main Admin দেখতে পারবেন।')}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('pageTitle').textContent=({dashboard:'ড্যাশবোর্ড',products:'প্রোডাক্টস',categories:'ক্যাটাগরি',orders:'অর্ডার',customers:'কাস্টমার',reports:'বিক্রির রিপোর্ট',coupons:'কুপন ম্যানেজমেন্ট',settings:'সেটিংস','bike-models':'Bike Models','login-history':'Admin Login History'})[p]||p;if(p==='bike-models')renderBikeModels();if(p==='orders')renderOrders();if(p==='reports')renderReports();if(p==='coupons')renderCoupons();if(p==='login-history')loadLoginHistory()}let pmMfaFactorId="",pmMfaChallengeId="",pmMfaRecordLogin=false;
 function showMfaPanel({enrolling=false,qr="",secret=""}={}){
  $('loginScreen').hidden=false;$('app').hidden=true;
- $('pmMfaPanel').hidden=false;$('loginForm').querySelector('label[for="pmMfaCode"]');
+ $('pmMfaPanel').hidden=false;
  $('pmMfaTitle').textContent=enrolling?'Authenticator App সেটআপ':'দুই-ধাপ যাচাই';
  $('pmMfaHelp').textContent=enrolling?'QR কোডটি Authenticator App দিয়ে স্ক্যান করুন। এরপর অ্যাপের ৬ সংখ্যার কোড দিন।':'আপনার Authenticator App থেকে বর্তমান ৬ সংখ্যার কোড দিন।';
  $('pmMfaQr').hidden=!qr;$('pmMfaQr').src=qr?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr):'';
@@ -11,7 +11,8 @@ function showMfaPanel({enrolling=false,qr="",secret=""}={}){
 async function ensureAdminMfa(){
  const listed=await db.auth.mfa.listFactors();
  if(listed.error){msg('loginMsg','MFA যাচাই করা যায়নি: '+listed.error.message);return false}
- const factors=(listed.data?.totp||[]).filter(x=>x.status==='verified');
+ const allFactors=listed.data?.totp||[];
+ const factors=allFactors.filter(x=>x.status==='verified');
  let enrolling=false,qr="",secret="";
  if(factors.length){
   const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -19,6 +20,10 @@ async function ensureAdminMfa(){
   if(assurance.data?.currentLevel==='aal2')return true;
   pmMfaFactorId=factors[0].id;
  }else{
+  for(const pending of allFactors.filter(x=>x.status!=='verified')){
+   const removed=await db.auth.mfa.unenroll({factorId:pending.id});
+   if(removed.error){msg('loginMsg','অসম্পূর্ণ MFA সেটআপ পরিষ্কার করা যায়নি: '+removed.error.message);return false}
+  }
   const enrolled=await db.auth.mfa.enroll({factorType:'totp'});
   if(enrolled.error){msg('loginMsg','MFA সেটআপ শুরু করা যায়নি: '+enrolled.error.message);return false}
   pmMfaFactorId=enrolled.data.id;qr=enrolled.data.totp?.qr_code||'';secret=enrolled.data.totp?.secret||'';enrolling=true;
