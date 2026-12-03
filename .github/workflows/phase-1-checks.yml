@@ -2,13 +2,17 @@ name: Phase 1 Security and Reliability Checks
 
 on:
   push:
-    branches: [phase-1-hardening]
+    branches: [main, security/pages-api-hardening]
     paths:
       - "app.js"
       - "index.html"
       - "i18n.js"
       - "sw.js"
-      - "functions/api/**"
+      - "functions/**"
+      - "worker.js"
+      - "wrangler.jsonc"
+      - "_headers"
+      - "SECURITY.md"
       - "phase-1-security-hardening.sql"
       - "tests/phase-1-static-check.cjs"
       - ".github/workflows/phase-1-checks.yml"
@@ -16,7 +20,11 @@ on:
     branches: [main]
     paths:
       - "app.js"
-      - "functions/api/**"
+      - "functions/**"
+      - "worker.js"
+      - "wrangler.jsonc"
+      - "_headers"
+      - "SECURITY.md"
       - "phase-1-security-hardening.sql"
       - "tests/phase-1-static-check.cjs"
       - ".github/workflows/phase-1-checks.yml"
@@ -45,6 +53,8 @@ jobs:
           node --check i18n.js
           node --check sw.js
           node --input-type=module --check < worker.js
+          node --input-type=module --check < functions/_middleware.js
+          node --input-type=module --check < functions/api/[[path]].js
           node --input-type=module --check < functions/api/resolve-facebook.js
           node --input-type=module --check < functions/api/resolve-tiktok.js
       - name: Run Phase 1 security and storage regression checks
