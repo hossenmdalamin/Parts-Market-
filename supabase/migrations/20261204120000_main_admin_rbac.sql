@@ -189,7 +189,10 @@ drop policy if exists "Main admin reads activity logs" on public.admin_activity_
 create policy "activity log permission read" on public.admin_activity_logs for select to authenticated
 using (public.has_admin_permission('activity_logs.view'));
 
--- Login history remains Main Admin only; Main Admin always has full access.
+-- Login history remains Main Admin only and requires an AAL2 session.
+drop policy if exists "main admin can read login history" on public.admin_login_history;
+create policy "main admin reads login history with MFA" on public.admin_login_history for select to authenticated
+using (public.has_admin_permission('login_history.view'));
 
 -- Storage permissions follow the same granular RBAC rules.
 drop policy if exists "admins delete product images" on storage.objects;
