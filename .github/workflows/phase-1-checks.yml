@@ -58,7 +58,6 @@ jobs:
           node --check product.js
           node --check product-seo.js
           node --check admin.js
-          node --check product.js
           node --check track.js
           node --check ticker.js
           node --check i18n.js
