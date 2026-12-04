@@ -22,6 +22,44 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   status, headers: { ...cors, "Content-Type": "application/json" },
 });
 
+// Auth.getUser(token) verifies the JWT with Supabase. Only after that verification,
+// read the signed AAL claim to enforce the caller's MFA assurance level.
+function getVerifiedAal(token: string): string | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+    return typeof claims.aal === "string" ? claims.aal : null;
+  } catch {
+    return null;
+  }
+}
+
+async function listAllAuthUsers(admin: any): Promise<any[]> {
+  const users: any[] = [];
+  const perPage = 1000;
+  for (let page = 1; page <= 1000; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) throw error;
+    users.push(...(data.users ?? []));
+    if ((data.users ?? []).length < perPage) return users;
+  }
+  throw new Error("Auth user pagination exceeded the safety limit.");
+}
+
+async function findAuthUserByEmail(admin: any, email: string): Promise<any | null> {
+  const perPage = 1000;
+  for (let page = 1; page <= 1000; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) throw error;
+    const found = (data.users ?? []).find((user: any) => user.email?.toLowerCase() === email);
+    if (found) return found;
+    if ((data.users ?? []).length < perPage) return null;
+  }
+  throw new Error("Auth user pagination exceeded the safety limit.");
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
@@ -36,8 +74,10 @@ Deno.serve(async (req) => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Invalid session." }, 401);
-    const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(token);
-    if (assuranceError || assurance?.currentLevel !== "aal2") return reply({ error: "Main Admin MFA verification (AAL2) is required." }, 403);
+    // getUser(token) above has already validated this JWT with Supabase Auth.
+    // The service-role client has no caller session, so MFA must be checked
+    // from the verified caller JWT's aal claim rather than the admin client's MFA API.
+    if (getVerifiedAal(token) !== "aal2") return reply({ error: "Main Admin MFA verification (AAL2) is required.", code: "MFA_AAL2_REQUIRED" }, 403);
     const actorId = authData.user.id;
     const { data: actor, error: actorError } = await admin.from("profiles").select("role").eq("id", actorId).single();
     if (actorError || actor?.role !== "main_admin") return reply({ error: "Main Admin access required." }, 403);
@@ -49,13 +89,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       const { data: accessRows, error: accessError } = await admin.from("admin_permissions").select("user_id,permissions,is_active,updated_at");
       if (accessError) throw accessError;
-      const users: any[] = [];
-      for (let page = 1; page <= 10; page++) {
-        const { data, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 100 });
-        if (usersError) throw usersError;
-        users.push(...data.users);
-        if (data.users.length < 100) break;
-      }
+      const users = await listAllAuthUsers(admin);
       const byId = new Map(users.map((u) => [u.id, u]));
       const mainAdminCount = (await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "main_admin")).count ?? 0;
       const totalAdminCount = (profiles ?? []).length + mainAdminCount;
@@ -70,13 +104,7 @@ Deno.serve(async (req) => {
     if (action === "approve_existing") {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
-      let existingUser: any = null;
-      for (let page = 1; page <= 10; page++) {
-        const { data: pageData, error: pageError } = await admin.auth.admin.listUsers({ page, perPage: 100 });
-        if (pageError) throw pageError;
-        existingUser = pageData.users.find((user) => user.email?.toLowerCase() === email) ?? null;
-        if (existingUser || pageData.users.length < 100) break;
-      }
+      const existingUser = await findAuthUserByEmail(admin, email);
       if (!existingUser) return reply({ error: "এই ইমেইলে কোনো বিদ্যমান অ্যাকাউন্ট পাওয়া যায়নি। আগে Customer-কে স্বাভাবিকভাবে অ্যাকাউন্ট তৈরি করতে বলুন।", code: "ACCOUNT_NOT_FOUND" }, 404);
       if (!existingUser.email_confirmed_at) return reply({ error: "এই অ্যাকাউন্টের ইমেইল এখনো Verified নয়। অ্যাকাউন্টধারীকে আগে ইমেইল যাচাই করতে হবে।", code: "EMAIL_NOT_VERIFIED" }, 403);
       if (existingUser.id === actorId) return reply({ error: "নিজের অ্যাকাউন্টকে এভাবে Admin করা যাবে না।" }, 400);
@@ -95,16 +123,12 @@ Deno.serve(async (req) => {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
       // Do not send another invitation when the address already has an Auth account.
-      for (let page = 1; page <= 10; page++) {
-        const { data: pageData, error: pageError } = await admin.auth.admin.listUsers({ page, perPage: 100 });
-        if (pageError) throw pageError;
-        const existing = pageData.users.find((user) => user.email?.toLowerCase() === email);
-        if (existing) {
-          const { data: existingProfile } = await admin.from("profiles").select("role").eq("id", existing.id).maybeSingle();
-          if (existingProfile?.role === "admin") return reply({ success: true, already_admin: true, email });
-          return reply({ error: "এই ইমেইল দিয়ে আগে থেকেই একটি অ্যাকাউন্ট আছে। Main Admin-কে অ্যাকাউন্টটি যাচাই করতে হবে।", code: "ACCOUNT_ALREADY_EXISTS" }, 409);
-        }
-        if (pageData.users.length < 100) break;
+      const existing = await findAuthUserByEmail(admin, email);
+      if (existing) {
+        const { data: existingProfile, error: existingProfileError } = await admin.from("profiles").select("role").eq("id", existing.id).maybeSingle();
+        if (existingProfileError) throw existingProfileError;
+        if (existingProfile?.role === "admin") return reply({ success: true, already_admin: true, email });
+        return reply({ error: "এই ইমেইল দিয়ে আগে থেকেই একটি অ্যাকাউন্ট আছে। আগে থেকে থাকা অ্যাকাউন্টকে Admin করতে ‘বিদ্যমান অ্যাকাউন্ট অনুমোদন’ ব্যবহার করুন; ইমেইল Verified না হলে আগে সেটি যাচাই করতে হবে।", code: "ACCOUNT_ALREADY_EXISTS" }, 409);
       }
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
       if (error) {
@@ -161,7 +185,12 @@ Deno.serve(async (req) => {
     }
     return reply({ error: "Unknown action." }, 400);
   } catch (error) {
-    console.error("admin-management request failed", { message: error?.message, status: error?.status, code: error?.code });
-    return reply({ error: "অনুরোধটি সম্পন্ন করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", code: "ADMIN_MANAGEMENT_FAILED" }, 500);
+    const detail = error instanceof Error ? error.message : String(error ?? "Unknown error");
+    console.error("admin-management request failed", { message: detail, status: error?.status, code: error?.code });
+    return reply({
+      error: "অনুরোধটি সম্পন্ন করা যায়নি।",
+      detail,
+      code: "ADMIN_MANAGEMENT_FAILED",
+    }, 500);
   }
 });

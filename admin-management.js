@@ -24,7 +24,11 @@
     const { data, error } = await db.functions.invoke("admin-management", { body });
     if (error) {
       let detail = error.message || "Request failed";
-      try { const response = await error.context.json(); detail = response.error || response.message || detail; } catch {}
+      try {
+        const response = await error.context.json();
+        detail = response.error || response.message || detail;
+        if (response.detail) detail += " (" + response.detail + ")";
+      } catch {}
       throw new Error(detail);
     }
     if (!data?.success && body.action !== "list") {
