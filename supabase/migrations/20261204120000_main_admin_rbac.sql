@@ -81,7 +81,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path=''
-as $
+as $rbac$
 begin
   if auth.uid() is null then
     return new;
@@ -96,7 +96,7 @@ begin
   raise exception 'Permission denied: product edit permission required.'
     using errcode='42501';
 end;
-$;
+$rbac$;
 drop trigger if exists enforce_product_update_permission on public.products;
 create trigger enforce_product_update_permission
 before update on public.products
