@@ -15,7 +15,7 @@
     dashboard:"dashboard.view", products:"products.view", categories:"categories.manage",
     orders:"orders.view", customers:"customers.view", reports:"reports.view",
     coupons:"coupons.manage", settings:"settings.manage", "bike-models":"bike_models.manage",
-    growth:"growth.view", "login-history":"login_history.view", "admin-management":"admins.manage",
+    growth:"growth.view", "login-history":null, "admin-management":"admins.manage",
   };
   let mainAdmin = false, currentUserId = "", permissions = {}, admins = [], selected = null;
   let wrapped = false;
@@ -53,12 +53,25 @@
     };
     wrapped = true;
   }
+  function applyActionControls() {
+    const allowed = (key) => mainAdmin || permissions[key] === true;
+    const hide = (selector, yes) => document.querySelectorAll(selector).forEach((node) => { node.hidden = !!yes; });
+    hide("#newProduct", !allowed("products.create"));
+    hide("#productForm button[type=submit]", !allowed("products.create") && !allowed("products.edit"));
+    hide("#productsList [data-edit]", !allowed("products.edit"));
+    hide("#productsList [data-delete]", !allowed("products.delete"));
+    hide("#productsList [data-stock-inc],#productsList [data-stock-dec]", !allowed("stock.manage"));
+    hide("#exportReport", !allowed("reports.export"));
+    hide("#orderFilters [data-filter]", !allowed("orders.view"));
+    hide("#ordersList [data-status],#ordersList [data-save-courier],#ordersList [data-book-steadfast],#ordersList [data-track-steadfast]", !allowed("orders.update"));
+    hide("#ordersList [data-order-delete]", !allowed("orders.delete"));
+  }
   function applyNavigation() {
     document.querySelectorAll("[data-page]").forEach((button) => {
       const name = button.dataset.page;
       button.hidden = name === "admin-management" ? !mainAdmin : (!mainAdmin && !canPage(name));
     });
-    const managementPage = $("page-admin-management");
+    applyActionControls();\n    const managementPage = $("page-admin-management");
     if (managementPage) managementPage.hidden = !mainAdmin;
   }
   function renderPermissionEditor() {
