@@ -15,7 +15,7 @@
     dashboard:"dashboard.view", products:"products.view", categories:"categories.manage",
     orders:"orders.view", customers:"customers.view", reports:"reports.view",
     coupons:"coupons.manage", settings:"settings.manage", "bike-models":"bike_models.manage",
-    growth:"growth.view", "login-history":null, "admin-management":"admins.manage",
+    growth:"growth.view", "cart-recovery":"marketing.recovery", "stock-history":"stock.view", "activity-log":"activity_logs.view", "login-history":null, "admin-management":"admins.manage",
   };
   let mainAdmin = false, currentUserId = "", permissions = {}, admins = [], selected = null;
   let wrapped = false;
@@ -67,6 +67,7 @@
     hide("#orderFilters [data-filter]", !allowed("orders.view"));
     hide("#ordersList [data-status],#ordersList [data-save-courier],#ordersList [data-book-steadfast],#ordersList [data-track-steadfast]", !allowed("orders.update"));
     hide("#ordersList [data-order-delete]", !allowed("orders.delete"));
+    hide("[data-restock-contact]", !allowed("stock.manage"));
   }
   function observeActionChanges() {
     const app = $("app");
@@ -170,7 +171,7 @@
     } catch (error) { $("adminPermissionMsg").textContent = "সেভ হয়নি: " + error.message; }
     finally { button.disabled = !selected; }
   });
-  window.pmAdminManagement = { init, loadAdmins };
+  window.pmAdminManagement = { init, loadAdmins, hasPermission: (key) => mainAdmin || permissions[key] === true };
   document.addEventListener("click", (event) => {
     const button = event.target.closest('[data-page="admin-management"]');
     if (!button || !mainAdmin) return;
