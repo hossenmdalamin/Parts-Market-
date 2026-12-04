@@ -131,13 +131,11 @@ Deno.serve(async (req) => {
       if (!targetId || targetId === actorId) return reply({ error: "নিজের বা Main Admin অ্যাকাউন্ট Remove করা যাবে না।" }, 400);
       const { data: target, error: targetError } = await admin.from("profiles").select("role").eq("id", targetId).single();
       if (targetError || target?.role !== "admin") return reply({ error: "শুধু সাধারণ Admin Remove করা যাবে।" }, 404);
-      const { error: revokeError } = await admin.auth.admin.signOut(targetId, "global");
-      if (revokeError) throw revokeError;
       const { error: demoteError } = await admin.from("profiles").update({ role: "customer" }).eq("id", targetId);
       if (demoteError) throw demoteError;
       const { error: permissionDeleteError } = await admin.from("admin_permissions").delete().eq("user_id", targetId);
       if (permissionDeleteError) throw permissionDeleteError;
-      await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.remove", entity_type: "admin", entity_id: targetId, after_data: { role: "customer", sessions_revoked: true } });
+      await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.remove", entity_type: "admin", entity_id: targetId, after_data: { role: "customer", admin_access_removed: true } });
       return reply({ success: true, removed: true });
     }
     if (action === "permissions" || action === "active") {
