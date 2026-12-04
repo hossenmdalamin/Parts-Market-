@@ -266,8 +266,8 @@
   }
   // Translate known phrases inside mixed/dynamic text too (for example
   // "Login failed: " + an API error), not only whole-node exact matches.
-  const phraseEntries={bn:Object.entries(reverse),en:Object.entries(translations)}
-    .map(([lang,entries])=>[lang,entries.sort((a,b)=>b[0].length-a[0].length)]);
+  const phraseEntries=Object.entries({bn:reverse,en:translations})
+    .map(([lang,entries])=>[lang,Object.entries(entries).sort((a,b)=>b[0].length-a[0].length)]);
   function replaceKnownPhrases(value,target){
     let result=String(value??"");
     const entries=phraseEntries.find(x=>x[0]===target)?.[1]||[];
