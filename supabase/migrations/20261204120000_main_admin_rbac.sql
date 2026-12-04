@@ -46,6 +46,8 @@ revoke all on function public.is_admin() from public, anon;
 revoke all on function public.is_admin_user() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.is_admin_user() to authenticated;
+revoke all on function public.is_main_admin() from public, anon;
+grant execute on function public.is_main_admin() to authenticated;
 
 -- Existing administrators retain their current capabilities on rollout.
 insert into public.admin_permissions(user_id,permissions,is_active)
