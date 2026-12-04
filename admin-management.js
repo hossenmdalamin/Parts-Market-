@@ -191,6 +191,21 @@
     return true;
   }
   $("refreshAdminManagement")?.addEventListener("click", () => loadAdmins().catch((e) => window.toast?.(e.message)));
+  $("resendAdminVerification")?.addEventListener("click", async () => {
+    const form = $("approveExistingAdminForm");
+    const email = form?.elements.email.value.trim();
+    const message = $("approveExistingAdminMsg");
+    const button = $("resendAdminVerification");
+    if (!email) { message.textContent = "আগে ইমেইল ঠিকানা লিখুন।"; return; }
+    if (!confirm("এই অ্যাকাউন্টের ইমেইলে Verification link পাঠাবেন?")) return;
+    button.disabled = true; message.textContent = "Verification ইমেইল পাঠানো হচ্ছে...";
+    try {
+      await invoke({ action:"resend_verification", email });
+      message.textContent = "Verification ইমেইল পাঠানো হয়েছে। Inbox ও Spam folder পরীক্ষা করে ইমেইল Verified করুন।";
+    } catch (error) {
+      message.textContent = "Verification ইমেইল পাঠানো যায়নি: " + error.message;
+    } finally { button.disabled = false; }
+  });
   $("approveExistingAdminForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
