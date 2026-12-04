@@ -7,7 +7,7 @@ create table if not exists public.admin_permissions (
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
-alter table public.admin_permissions enable row level security;
+alter table public.admin_permissions enable row level security;\nrevoke all on table public.admin_permissions from public, anon;\ngrant select on table public.admin_permissions to authenticated;
 
 create or replace function public.has_admin_permission(permission_key text)
 returns boolean
@@ -63,7 +63,7 @@ drop policy if exists "admins insert products" on public.products;
 drop policy if exists "admins update products" on public.products;
 drop policy if exists "authenticated can read active products" on public.products;
 create policy "admin permission read products" on public.products for select to authenticated
-using (active=true or public.has_admin_permission('products.view'));
+using (active=true or public.has_admin_permission('products.view') or public.has_admin_permission('products.edit') or public.has_admin_permission('products.delete') or public.has_admin_permission('stock.manage'));
 create policy "admin permission create products" on public.products for insert to authenticated
 with check (public.has_admin_permission('products.create'));
 create policy "admin permission edit products" on public.products for update to authenticated
@@ -99,7 +99,7 @@ drop policy if exists "admins read all orders" on public.orders;
 drop policy if exists "admins update orders" on public.orders;
 drop policy if exists "admins delete orders" on public.orders;
 create policy "admin permission read orders" on public.orders for select to authenticated
-using (public.has_admin_permission('orders.view') or public.has_admin_permission('reports.view') or public.has_admin_permission('customers.view'));
+using (public.has_admin_permission('orders.view') or public.has_admin_permission('orders.update') or public.has_admin_permission('orders.delete') or public.has_admin_permission('reports.view') or public.has_admin_permission('customers.view'));
 create policy "admin permission update orders" on public.orders for update to authenticated
 using (public.has_admin_permission('orders.update'))
 with check (public.has_admin_permission('orders.update'));
@@ -159,3 +159,29 @@ create policy "activity log permission read" on public.admin_activity_logs for s
 using (public.is_main_admin() or public.has_admin_permission('activity_logs.view'));
 
 -- Login history remains Main Admin only; Main Admin always has full access.
+
+-- Storage permissions follow the same granular RBAC rules.
+drop policy if exists "admins delete product images" on storage.objects;
+drop policy if exists "admins update product images" on storage.objects;
+drop policy if exists "admins upload product images" on storage.objects;
+create policy "rbac upload product images" on storage.objects for insert to authenticated
+with check (bucket_id='product-images' and (
+  public.has_admin_permission('products.create') or
+  public.has_admin_permission('products.edit') or
+  public.has_admin_permission('settings.manage')
+));
+create policy "rbac update product images" on storage.objects for update to authenticated
+using (bucket_id='product-images' and (
+  public.has_admin_permission('products.edit') or
+  public.has_admin_permission('settings.manage')
+))
+with check (bucket_id='product-images' and (
+  public.has_admin_permission('products.edit') or
+  public.has_admin_permission('settings.manage')
+));
+create policy "rbac delete product images" on storage.objects for delete to authenticated
+using (bucket_id='product-images' and (
+  public.has_admin_permission('products.edit') or
+  public.has_admin_permission('products.delete') or
+  public.has_admin_permission('settings.manage')
+));
