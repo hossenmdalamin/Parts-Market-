@@ -78,6 +78,7 @@ jobs:
       - name: Validate local helper script syntax
         run: |
           node --check config-loader.js
+          node --check admin.js
           node --check tests/local-auth-storage-smoke.mjs
           node --check tests/local-app-browser-smoke.cjs
           node --check scripts/create-local-admin.mjs
