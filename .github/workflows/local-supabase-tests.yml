@@ -97,6 +97,9 @@ jobs:
       - name: Main Admin shared tab reorder contract tests
         run: node tests/admin-tab-reorder-contract.cjs
 
+      - name: Bilingual phrase translation contract tests
+        run: node tests/i18n-contract.cjs
+
       - name: Install browser test dependencies
         run: |
           npm install --no-save playwright
