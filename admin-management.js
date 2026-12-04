@@ -80,8 +80,14 @@
     hide("#ordersList [data-track-steadfast]", !allowed("orders.update") && !allowed("orders.steadfast_track"));
     hide("#ordersList [data-order-delete]", !allowed("orders.delete"));
     hide("[data-restock-contact]", !allowed("stock.manage"));
-    const settingsForm = $("#settingsForm");
-    if (settingsForm) settingsForm.querySelectorAll("input,textarea,select,button[type=submit]").forEach((node) => { const name = node.name || ""; const key = name === "store_name" ? "settings.store_profile" : name === "logo_url" ? "settings.branding" : ["facebook_url","youtube_url","tiktok_url"].includes(name) ? "settings.social_links" : ["ticker_message","ticker_enabled"].includes(name) ? "settings.ticker" : "settings.manage"; node.disabled = !allowed("settings.manage") && !allowed(key); });
+    const settingsForm = $("#storeSettingsForm");
+    if (settingsForm) settingsForm.querySelectorAll("input,textarea,select,button[type=submit]").forEach((node) => {
+      const name = node.name || "";
+      const key = name === "store_name" ? "settings.store_profile" : name === "logo" ? "settings.branding" : ["facebook_url","youtube_url","tiktok_url"].includes(name) ? "settings.social_links" : ["ticker_message","ticker_enabled"].includes(name) ? "settings.ticker" : null;
+      node.disabled = node.type === "submit"
+        ? !["settings.manage","settings.store_profile","settings.branding","settings.social_links","settings.ticker"].some(allowed)
+        : !allowed(key || "settings.manage");
+    });
     const growthProducts = $("#growthProducts")?.closest(".panel");
     const growthRestock = $("#growthRestock")?.closest(".panel");
     if (growthProducts) growthProducts.hidden = !allowed("growth.view");
