@@ -49,7 +49,7 @@ grant execute on function public.is_admin_user() to authenticated;
 -- Existing administrators retain their current capabilities on rollout.
 insert into public.admin_permissions(user_id,permissions,is_active)
 select p.id,
-  '{"dashboard.view":true,"products.view":true,"products.create":true,"products.edit":true,"products.delete":true,"categories.manage":true,"orders.view":true,"orders.update":true,"orders.delete":true,"customers.view":true,"coupons.manage":true,"stock.view":true,"stock.manage":true,"reports.view":true,"reports.export":true,"settings.manage":true,"activity_logs.view":true,"login_history.view":true,"growth.view":true,"bike_models.manage":true,"storefront.manage":true,"marketing.recovery":true}'::jsonb,
+  '{"dashboard.view":true,"products.view":true,"products.create":true,"products.edit":true,"products.delete":true,"categories.manage":true,"orders.view":true,"orders.update":true,"orders.delete":true,"customers.view":true,"coupons.manage":true,"stock.view":true,"stock.manage":true,"reports.view":true,"reports.export":true,"settings.manage":true,"activity_logs.view":true,"growth.view":true,"bike_models.manage":true,"marketing.recovery":true}'::jsonb,
   true
 from public.profiles p
 where p.role='admin'
@@ -73,6 +73,34 @@ using (public.has_admin_permission('products.edit') or public.has_admin_permissi
 with check (public.has_admin_permission('products.edit') or public.has_admin_permission('stock.manage'));
 create policy "admin permission delete products" on public.products for delete to authenticated
 using (public.has_admin_permission('products.delete'));
+
+
+-- A stock-only operator cannot change price, title, images, or other product fields.
+create or replace function public.enforce_product_update_permission()
+returns trigger
+language plpgsql
+security invoker
+set search_path=''
+as $
+begin
+  if auth.uid() is null then
+    return new;
+  end if;
+  if public.has_admin_permission('products.edit') then
+    return new;
+  end if;
+  if public.has_admin_permission('stock.manage')
+     and (to_jsonb(new) - 'stock') is not distinct from (to_jsonb(old) - 'stock') then
+    return new;
+  end if;
+  raise exception 'Permission denied: product edit permission required.'
+    using errcode='42501';
+end;
+$;
+drop trigger if exists enforce_product_update_permission on public.products;
+create trigger enforce_product_update_permission
+before update on public.products
+for each row execute function public.enforce_product_update_permission();
 
 -- Categories and bike catalog.
 drop policy if exists "admins delete categories" on public.categories;
