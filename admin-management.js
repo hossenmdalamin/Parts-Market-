@@ -165,7 +165,7 @@
       renderAdmins(); renderPermissionEditor();
       return true;
     } catch (error) {
-      $("adminManagementList").innerHTML = '<p class="muted">Admin তালিকা লোড করা যায়নি। Main Admin MFA ও সংযোগ যাচাই করে Refresh চাপুন।</p>';
+      $("adminManagementList").innerHTML = '<p class="muted">Admin তালিকা লোড হয়নি: ' + esc(error?.message || "অজানা সমস্যা") + '। সমস্যা সমাধানের পর Refresh চাপুন।</p>';
       throw error;
     }
   }
