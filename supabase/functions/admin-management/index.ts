@@ -63,8 +63,29 @@ Deno.serve(async (req) => {
     if (action === "invite") {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
+      // Do not send another invitation when the address already has an Auth account.
+      for (let page = 1; page <= 10; page++) {
+        const { data: pageData, error: pageError } = await admin.auth.admin.listUsers({ page, perPage: 100 });
+        if (pageError) throw pageError;
+        const existing = pageData.users.find((user) => user.email?.toLowerCase() === email);
+        if (existing) {
+          const { data: existingProfile } = await admin.from("profiles").select("role").eq("id", existing.id).maybeSingle();
+          if (existingProfile?.role === "admin") return reply({ success: true, already_admin: true, email });
+          return reply({ error: "এই ইমেইল দিয়ে আগে থেকেই একটি অ্যাকাউন্ট আছে। Main Admin-কে অ্যাকাউন্টটি যাচাই করতে হবে।", code: "ACCOUNT_ALREADY_EXISTS" }, 409);
+        }
+        if (pageData.users.length < 100) break;
+      }
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
-      if (error) throw error;
+      if (error) {
+        const message = String(error.message ?? "");
+        if (error.status === 429 || /rate.?limit|too many requests/i.test(message)) {
+          return reply({ error: "Supabase ইমেইল পাঠানোর সীমা পূর্ণ হয়েছে। বারবার চেষ্টা করবেন না। Custom SMTP চালু হলে আবার চেষ্টা করুন।", code: "EMAIL_RATE_LIMITED", retry_after_seconds: null }, 429);
+        }
+        if (/already registered|already been registered|user already/i.test(message)) {
+          return reply({ error: "এই ইমেইল দিয়ে আগে থেকেই একটি অ্যাকাউন্ট আছে।", code: "ACCOUNT_ALREADY_EXISTS" }, 409);
+        }
+        throw error;
+      }
       const invited = data.user;
       if (!invited) throw new Error("Invite did not return a user.");
       const { error: profileError } = await admin.from("profiles").upsert({ id: invited.id, role: "admin" }, { onConflict: "id" });
@@ -97,6 +118,7 @@ Deno.serve(async (req) => {
     }
     return reply({ error: "Unknown action." }, 400);
   } catch (error) {
-    return reply({ error: error?.message ?? "Unexpected error." }, 400);
+    console.error("admin-management request failed", { message: error?.message, status: error?.status, code: error?.code });
+    return reply({ error: "অনুরোধটি সম্পন্ন করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", code: "ADMIN_MANAGEMENT_FAILED" }, 500);
   }
 });
