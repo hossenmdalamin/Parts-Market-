@@ -43,7 +43,7 @@ Supabase's security advisor flags exposed SECURITY DEFINER functions. Do not bli
 ## Required Supabase Dashboard configuration
 
 The live Supabase Security Advisor currently reports:
-- Leaked password protection is disabled.
+- Leaked password protection is disabled. Supabase documents this as a Pro Plan and above feature; if this project remains on Free, do not upgrade only for this setting. Use long unique admin passwords, Main Admin MFA, CAPTCHA and Auth rate limits instead.
 - Public/Authenticated execution warnings for SECURITY DEFINER functions listed above.
 
 In Supabase Dashboard > Authentication > Attack Protection / Bot and Abuse Protection:
