@@ -81,6 +81,29 @@ async function createProfile(id, role) {
     body: [{ id, role }]
   });
   assert.ok(result.response.ok, "service role should create local profile: " + result.raw);
+
+  // New RBAC requires an explicit active permission row for every ordinary admin.
+  // Model the least-privilege permissions assigned by the Main Admin invite flow.
+  if (role === "admin") {
+    const access = await request("/rest/v1/admin_permissions", {
+      method: "POST",
+      key: serviceKey,
+      token: serviceKey,
+      headers: { Prefer: "return=minimal" },
+      body: [{
+        user_id: id,
+        is_active: true,
+        permissions: {
+          "dashboard.view": true,
+          "orders.view": true,
+          "products.view": true,
+          "products.create": true,
+          "products.edit": true
+        }
+      }]
+    });
+    assert.ok(access.response.ok, "service role should grant explicit local admin permissions: " + access.raw);
+  }
 }
 
 try {
