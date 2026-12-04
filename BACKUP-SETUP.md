@@ -13,16 +13,15 @@ This repository includes a scheduled GitHub Actions backup. It creates encrypted
 ## Download and decrypt
 
 - Open the successful workflow run in GitHub Actions and download its encrypted artifact within 7 days.
-- On Android, Termux can decrypt and extract it. Install OpenSSL and tar with `pkg install openssl tar`.
+- On Android, Termux can decrypt and extract it. Install GnuPG and tar with `pkg install gnupg tar`.
 - In Termux, go to the downloaded file's folder and run:
 
 ```sh
 read -s BACKUP_PASSPHRASE
 export BACKUP_PASSPHRASE
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -pass env:BACKUP_PASSPHRASE \
-  -in parts-market-backup.tar.gz.enc \
-  -out parts-market-backup.tar.gz
+printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+  --passphrase-fd 0 --decrypt --output parts-market-backup.tar.gz \
+  parts-market-backup.tar.gz.gpg
 unset BACKUP_PASSPHRASE
 tar -tzf parts-market-backup.tar.gz
 ```
