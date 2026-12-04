@@ -190,7 +190,7 @@ function renderCompatibilityOptions(){
  const current=select.value;
  const models=[...new Set(bikeModelOptions)].sort((a,b)=>a.localeCompare(b));
  select.innerHTML='<option value="">সব বাইকের পার্টস</option>'+models.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
- if(models.includes(current))select.value=current;
+ let saved="";try{saved=localStorage.getItem("pm_selected_bike")||""}catch{}if(models.includes(current))select.value=current;else if(models.includes(saved))select.value=saved;
  const label=$("bikeSelectorCurrent");if(label)label.textContent=select.value||"সব বাইকের পার্টস";
  renderBikeSelectorOptions();
 }
