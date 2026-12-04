@@ -562,7 +562,7 @@ Order Status: Pending — অগ্রিম পেমেন্ট যাচা�
 - Parts Market`;
 
   const whatsappURL =
-    "https://wa.me/8801954191730?text=" +
+    "https://wa.me/" + storeWhatsAppPhone + "?text=" +
     encodeURIComponent(message);
 
   // Direct orders use a separate payload and must preserve the existing cart.
@@ -742,11 +742,18 @@ $("settingsLogout").onclick=$("mobileLogoutBtn").onclick=$("logoutBtn").onclick=
 $("wishlistClear")?.addEventListener("click",clearWishlist);$("compareOpen")?.addEventListener("click",openCompare);$("compareClose")?.addEventListener("click",()=>$("compareModal").hidden=true);$("compareModal")?.addEventListener("click",e=>{if(e.target===$("compareModal"))$("compareModal").hidden=true});$("compareClear")?.addEventListener("click",()=>{compareIds=[];localStorage.removeItem("pm_compare");renderProducts();renderCompareTray()});
 $("year").textContent=new Date().getFullYear();renderCart();renderCouponSummary();updateWishlistButton();syncBikeSelectorAdminAccess();loadCategories().then(loadProducts);
 
+let storeWhatsAppPhone = "8801954191730";
 async function loadStoreBranding(){
   if(!db)return;
-  const {data,error}=await db.from("store_settings").select("store_name,logo_url,facebook_url,youtube_url,tiktok_url").eq("id",1).maybeSingle();
+  const {data,error}=await db.from("store_settings").select("store_name,logo_url,facebook_url,youtube_url,tiktok_url,whatsapp_phone").eq("id",1).maybeSingle();
   if(error||!data)return;
   const name=data.store_name||"PARTS MARKET";
+  const configuredPhone=String(data.whatsapp_phone||"8801954191730").replace(/\D/g,"");
+  if(/^8801[3-9][0-9]{8}$/.test(configuredPhone)) storeWhatsAppPhone=configuredPhone;
+  const whatsappContact=document.getElementById("whatsappContactLink");
+  if(whatsappContact) whatsappContact.href="https://wa.me/"+storeWhatsAppPhone;
+  const callContact=document.getElementById("callContactLink");
+  if(callContact){callContact.href="tel:+"+storeWhatsAppPhone;callContact.setAttribute("aria-label",storeWhatsAppPhone+" নম্বরে সরাসরি কল করুন");}
   $("siteBrandName").textContent=name;
   document.title=name+" | Everything in One Place";
   if(data.logo_url){$("siteLogo").src=data.logo_url;$("siteLogo").hidden=false;$("brandMark").hidden=true}
