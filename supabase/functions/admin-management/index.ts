@@ -80,7 +80,8 @@ Deno.serve(async (req) => {
       if (action === "permissions") {
         if (!body.permissions || typeof body.permissions !== "object" || Array.isArray(body.permissions)) return reply({ error: "Invalid permissions." }, 400);
         const clean = Object.fromEntries(permissionKeys.map((key) => [key, body.permissions[key] === true]));
-        const { error } = await admin.from("admin_permissions").upsert({ user_id: targetId, permissions: clean, is_active: true, updated_by: actorId }, { onConflict: "user_id" });
+        const { data: existingAccess } = await admin.from("admin_permissions").select("is_active").eq("user_id", targetId).maybeSingle();
+        const { error } = await admin.from("admin_permissions").upsert({ user_id: targetId, permissions: clean, is_active: existingAccess?.is_active ?? true, updated_by: actorId }, { onConflict: "user_id" });
         if (error) throw error;
         await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.permissions.update", entity_type: "admin", entity_id: targetId, after_data: clean });
         return reply({ success: true });
