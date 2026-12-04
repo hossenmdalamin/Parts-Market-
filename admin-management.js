@@ -26,7 +26,11 @@
       try { const response = await error.context.json(); detail = response.error || response.message || detail; } catch {}
       throw new Error(detail);
     }
-    if (!data?.success && body.action !== "list") throw new Error(data?.error || "কাজটি সম্পন্ন হয়নি।");
+    if (!data?.success && body.action !== "list") {
+      const failure = new Error(data?.error || "কাজটি সম্পন্ন হয়নি।");
+      failure.code = data?.code || "";
+      throw failure;
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }
@@ -127,10 +131,16 @@
   }
   async function loadAdmins() {
     $("adminManagementList").innerHTML = '<p class="muted">Admin তালিকা লোড হচ্ছে...</p>';
-    const data = await invoke({ action:"list" });
-    admins = data.admins || [];
-    if (selected) selected = admins.find((a) => a.id === selected.id) || null;
-    renderAdmins(); renderPermissionEditor();
+    try {
+      const data = await invoke({ action:"list" });
+      admins = data.admins || [];
+      if (selected) selected = admins.find((a) => a.id === selected.id) || null;
+      renderAdmins(); renderPermissionEditor();
+      return true;
+    } catch (error) {
+      $("adminManagementList").innerHTML = '<p class="muted">Admin তালিকা লোড করা যায়নি। Main Admin MFA ও সংযোগ যাচাই করে Refresh চাপুন।</p>';
+      throw error;
+    }
   }
   async function init(isMain, userId) {
     mainAdmin = !!isMain; currentUserId = userId || "";
@@ -159,10 +169,19 @@
     const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
     button.disabled = true; $("inviteAdminMsg").textContent = "Invitation পাঠানো হচ্ছে...";
     try {
-      await invoke({ action:"invite", email:form.elements.email.value.trim() });
-      form.reset(); $("inviteAdminMsg").textContent = "Invitation পাঠানো হয়েছে।";
+      const result = await invoke({ action:"invite", email:form.elements.email.value.trim() });
+      if (result.already_admin) {
+        $("inviteAdminMsg").textContent = "এই ইমেইলটি ইতিমধ্যে Admin তালিকায় আছে।";
+      } else {
+        form.reset(); $("inviteAdminMsg").textContent = "Invitation পাঠানো হয়েছে।";
+      }
       await loadAdmins();
-    } catch (error) { $("inviteAdminMsg").textContent = "Invitation পাঠানো যায়নি: " + error.message; }
+    } catch (error) {
+      const rateLimited = error.code === "EMAIL_RATE_LIMITED" || /email rate limit exceeded|rate.?limit/i.test(error.message);
+      $("inviteAdminMsg").textContent = rateLimited
+        ? "ইমেইল পাঠানোর সীমা পূর্ণ হয়েছে। এখন আর চেষ্টা করবেন না। Custom SMTP চালু হওয়ার পর আবার চেষ্টা করুন।"
+        : "Invitation পাঠানো যায়নি: " + error.message;
+    }
     finally { button.disabled = false; }
   });
   $("saveAdminPermissions")?.addEventListener("click", async () => {
