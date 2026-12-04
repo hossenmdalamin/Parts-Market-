@@ -526,6 +526,8 @@ async function checkout(e) {
     return;
   }
 
+  if (!directOrderItems?.length) { try { const recoveryToken=localStorage.getItem("pm_cart_recovery_token"); if(recoveryToken) await db.rpc("mark_abandoned_cart_recovered",{p_session_token:recoveryToken}); } catch(error) { console.warn("Cart recovery completion marker skipped:",error); } }
+
   // Create WhatsApp order message
   const itemText = orderedItems.map((x, i) =>
     `${i + 1}. ${x.name}${x.color ? " (Color: " + x.color + ")" : ""} × ${x.qty} = ${money(x.price * x.qty)}`
