@@ -8,7 +8,7 @@
     { title:"অর্ডার ও Steadfast", items:[["orders.view","অর্ডার দেখা"],["orders.status_update","অর্ডারের Status পরিবর্তন"],["orders.steadfast_book","Steadfast বুকিং দেওয়া"],["orders.steadfast_track","Steadfast Tracking"],["orders.update","সম্পূর্ণ অর্ডার ও কুরিয়ার তথ্য সম্পাদনা"],["orders.delete","অর্ডার মুছে ফেলা"]] },
     { title:"কাস্টমার", items:[["customers.view","কাস্টমার তথ্য দেখা"]] },
     { title:"বিক্রি ও প্রচার", items:[["coupons.manage","কুপন পরিচালনা"],["reports.view","বিক্রির রিপোর্ট দেখা"],["reports.export","রিপোর্ট CSV এক্সপোর্ট"],["growth.view","Product Insights দেখা"],["marketing.recovery","Abandoned Cart পরিচালনা"]] },
-    { title:"ওয়েবসাইট সেটিংস", items:[["settings.store_profile","স্টোরের নাম ও প্রোফাইল পরিবর্তন"],["settings.branding","Logo ও Branding পরিবর্তন"],["settings.social_links","Social Media Link পরিবর্তন"],["settings.ticker","News Ticker পরিবর্তন"],["settings.manage","সব Website Settings সম্পাদনা"]] },
+    { title:"ওয়েবসাইট সেটিংস", items:[["settings.store_profile","স্টোরের নাম ও প্রোফাইল পরিবর্তন"],["settings.contact_phone","WhatsApp / Contact নম্বর পরিবর্তন"],["settings.branding","Logo ও Branding পরিবর্তন"],["settings.social_links","Social Media Link পরিবর্তন"],["settings.ticker","News Ticker পরিবর্তন"],["settings.manage","সব Website Settings সম্পাদনা"]] },
     { title:"অডিট ও নিরাপত্তা", items:[["activity_logs.view","Admin Activity Log দেখা"],["login_history.view","Admin Login History দেখা"]] },
   ];
   const allKeys = groups.flatMap((g) => g.items.map(([key]) => key));
