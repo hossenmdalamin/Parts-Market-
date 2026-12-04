@@ -33,6 +33,8 @@ Deno.serve(async (req) => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Invalid session." }, 401);
+    const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (assuranceError || assurance?.currentLevel !== "aal2") return reply({ error: "Main Admin MFA verification (AAL2) is required." }, 403);
     const actorId = authData.user.id;
     const { data: actor, error: actorError } = await admin.from("profiles").select("role").eq("id", actorId).single();
     if (actorError || actor?.role !== "main_admin") return reply({ error: "Main Admin access required." }, 403);
