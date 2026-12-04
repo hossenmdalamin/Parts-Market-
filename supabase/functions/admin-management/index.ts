@@ -13,7 +13,7 @@ const permissionKeys = [
   "bike_models.manage","marketing.recovery",
   "products.name_edit","products.price_edit","products.image_edit","products.description_edit",
   "orders.status_update","orders.steadfast_book","orders.steadfast_track",
-  "settings.store_profile","settings.branding","settings.social_links","settings.ticker",
+  "settings.store_profile","settings.contact_phone","settings.branding","settings.social_links","settings.ticker",
 ];
 const defaults = Object.fromEntries(permissionKeys.map((key) => [key,
   ["dashboard.view","products.view","orders.view","customers.view"].includes(key)
