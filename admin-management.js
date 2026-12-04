@@ -66,7 +66,14 @@
     hide("#ordersList [data-status],#ordersList [data-save-courier],#ordersList [data-book-steadfast],#ordersList [data-track-steadfast]", !allowed("orders.update"));
     hide("#ordersList [data-order-delete]", !allowed("orders.delete"));
   }
-  function observeActionChanges() {\n    const app = $("app");\n    if (app && !app.dataset.rbacObserver) {\n      new MutationObserver(applyActionControls).observe(app,{childList:true,subtree:true});\n      app.dataset.rbacObserver = "1";\n    }\n  }\n  function applyNavigation() {
+  function observeActionChanges() {
+    const app = $("app");
+    if (app && !app.dataset.rbacObserver) {
+      new MutationObserver(applyActionControls).observe(app,{childList:true,subtree:true});
+      app.dataset.rbacObserver = "1";
+    }
+  }
+  function applyNavigation() {
     document.querySelectorAll("[data-page]").forEach((button) => {
       const name = button.dataset.page;
       button.hidden = name === "admin-management" ? !mainAdmin : (!mainAdmin && !canPage(name));
