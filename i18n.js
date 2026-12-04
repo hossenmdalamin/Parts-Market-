@@ -264,12 +264,27 @@
   function englishDigits(value){
     return String(value??"").replace(/[০-৯]/g,d=>String("০১২৩৪৫৬৭৮৯".indexOf(d)));
   }
+  // Translate known phrases inside mixed/dynamic text too (for example
+  // "Login failed: " + an API error), not only whole-node exact matches.
+  const phraseEntries=Object.entries({bn:reverse,en:translations})
+    .map(([lang,entries])=>[lang,Object.entries(entries).sort((a,b)=>b[0].length-a[0].length)]);
+  function replaceKnownPhrases(value,target){
+    let result=String(value??"");
+    const entries=phraseEntries.find(x=>x[0]===target)?.[1]||[];
+    for(const [source,destination] of entries){
+      if(!source||source===destination||!result.includes(source))continue;
+      result=result.split(source).join(destination);
+    }
+    return result;
+  }
   function translateValue(v,target){
     const raw=String(v??""),key=clean(raw),mapped=maps[target][key];
     let result=raw;
     if(mapped){
-      const lead=raw.match(/^\s*/)?.[0]||"",tail=raw.match(/\s*$/)?.[0]||"";
+      const lead=raw.match(/^\\s*/)?.[0]||"",tail=raw.match(/\\s*$/)?.[0]||"";
       result=lead+mapped+tail;
+    }else{
+      result=replaceKnownPhrases(raw,target);
     }
     if(target==="en"){
       result=result.replace(/([0-9০-৯]+)টি অর্ডার/g,"$1 orders")
