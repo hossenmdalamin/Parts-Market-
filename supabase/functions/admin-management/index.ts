@@ -1,0 +1,102 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const permissionKeys = [
+  "dashboard.view","products.view","products.create","products.edit","products.delete",
+  "categories.manage","orders.view","orders.update","orders.delete","customers.view",
+  "coupons.manage","stock.view","stock.manage","reports.view","reports.export",
+  "settings.manage","activity_logs.view","growth.view",
+  "bike_models.manage","marketing.recovery",
+];
+const defaults = Object.fromEntries(permissionKeys.map((key) => [key,
+  ["dashboard.view","products.view","orders.view","customers.view"].includes(key)
+]));
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...cors, "Content-Type": "application/json" },
+});
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+    if (!serviceKey) return reply({ error: "Server admin key is not configured." }, 500);
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    if (!token || token === authHeader) return reply({ error: "Authentication required." }, 401);
+
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await admin.auth.getUser(token);
+    if (authError || !authData.user) return reply({ error: "Invalid session." }, 401);
+    const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (assuranceError || assurance?.currentLevel !== "aal2") return reply({ error: "Main Admin MFA verification (AAL2) is required." }, 403);
+    const actorId = authData.user.id;
+    const { data: actor, error: actorError } = await admin.from("profiles").select("role").eq("id", actorId).single();
+    if (actorError || actor?.role !== "main_admin") return reply({ error: "Main Admin access required." }, 403);
+
+    const body = await req.json();
+    const action = body?.action;
+    if (action === "list") {
+      const { data: profiles, error } = await admin.from("profiles").select("id,role").eq("role", "admin");
+      if (error) throw error;
+      const { data: accessRows, error: accessError } = await admin.from("admin_permissions").select("user_id,permissions,is_active,updated_at");
+      if (accessError) throw accessError;
+      const users: any[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const { data, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 100 });
+        if (usersError) throw usersError;
+        users.push(...data.users);
+        if (data.users.length < 100) break;
+      }
+      const byId = new Map(users.map((u) => [u.id, u]));
+      return reply({ admins: (profiles ?? []).map((p) => {
+        const u = byId.get(p.id);
+        const access = (accessRows ?? []).find((a) => a.user_id === p.id);
+        return { id: p.id, email: u?.email ?? "(email unavailable)", created_at: u?.created_at, last_sign_in_at: u?.last_sign_in_at, is_active: access?.is_active ?? false, permissions: access?.permissions ?? {} };
+      }) });
+    }
+    if (action === "invite") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
+      const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
+      if (error) throw error;
+      const invited = data.user;
+      if (!invited) throw new Error("Invite did not return a user.");
+      const { error: profileError } = await admin.from("profiles").upsert({ id: invited.id, role: "admin" }, { onConflict: "id" });
+      if (profileError) throw profileError;
+      const { error: permissionError } = await admin.from("admin_permissions").upsert({ user_id: invited.id, permissions: defaults, is_active: true, updated_by: actorId }, { onConflict: "user_id" });
+      if (permissionError) throw permissionError;
+      await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.invite", entity_type: "admin", entity_id: invited.id, after_data: { email } });
+      return reply({ success: true, email });
+    }
+    if (action === "permissions" || action === "active") {
+      const targetId = String(body.user_id ?? "");
+      if (!targetId || targetId === actorId) return reply({ error: "নিজের Admin access পরিবর্তন করা যাবে না।" }, 400);
+      const { data: target, error: targetError } = await admin.from("profiles").select("role").eq("id", targetId).single();
+      if (targetError || target?.role !== "admin") return reply({ error: "শুধু সাধারণ Admin অ্যাকাউন্ট পরিবর্তন করা যাবে।" }, 404);
+      if (action === "permissions") {
+        if (!body.permissions || typeof body.permissions !== "object" || Array.isArray(body.permissions)) return reply({ error: "Invalid permissions." }, 400);
+        const clean = Object.fromEntries(permissionKeys.map((key) => [key, body.permissions[key] === true]));
+        const { data: existingAccess } = await admin.from("admin_permissions").select("is_active").eq("user_id", targetId).maybeSingle();
+        const { error } = await admin.from("admin_permissions").upsert({ user_id: targetId, permissions: clean, is_active: existingAccess?.is_active ?? true, updated_by: actorId }, { onConflict: "user_id" });
+        if (error) throw error;
+        await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.permissions.update", entity_type: "admin", entity_id: targetId, after_data: clean });
+        return reply({ success: true });
+      }
+      const active = body.is_active === true;
+      const { data: currentAccess } = await admin.from("admin_permissions").select("permissions").eq("user_id", targetId).maybeSingle();
+      const { error } = await admin.from("admin_permissions").upsert({ user_id: targetId, permissions: currentAccess?.permissions ?? defaults, is_active: active, updated_by: actorId }, { onConflict: "user_id" });
+      if (error) throw error;
+      await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: active ? "admin.activate" : "admin.deactivate", entity_type: "admin", entity_id: targetId, after_data: { is_active: active } });
+      return reply({ success: true, is_active: active });
+    }
+    return reply({ error: "Unknown action." }, 400);
+  } catch (error) {
+    return reply({ error: error?.message ?? "Unexpected error." }, 400);
+  }
+});

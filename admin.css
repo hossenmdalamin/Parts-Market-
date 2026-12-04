@@ -112,3 +112,18 @@
 
 /* Product insights and back-in-stock admin tools */
 #page-growth .stats{grid-template-columns:repeat(5,minmax(0,1fr))}#growthProducts,#growthRestock{overflow-x:auto}.growth-table{width:100%;border-collapse:collapse;min-width:540px}.growth-table th,.growth-table td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}.growth-table th{color:var(--muted);font-weight:700}.growth-table td b{color:#f2f4f7}.growth-table .growth-number{text-align:right;font-variant-numeric:tabular-nums}.growth-status{display:inline-flex;padding:4px 8px;border-radius:20px;background:#33262b;color:#ffd1d6;font-size:10px}.growth-status.ready{background:#173324;color:#9be5b3}.growth-contact{padding:7px 10px;border:1px solid #485568;border-radius:7px;background:#1c2530;color:#eef3f8;font-size:11px}.growth-contact:disabled{opacity:.55}@media(max-width:760px){#page-growth .stats{grid-template-columns:repeat(2,minmax(0,1fr))}#page-growth .stats article:last-child{grid-column:span 2}}
+
+/* Main Admin RBAC management */
+.rbac-group{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+.rbac-group legend{padding:0 7px;font-weight:700;color:#f3f4f6}
+.rbac-permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rbac-permission{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:13px}
+.rbac-permission input{width:18px;height:18px;accent-color:var(--red);flex:0 0 auto}
+.rbac-admin-row{gap:12px;flex-wrap:wrap}
+.rbac-admin-row>span:first-child{min-width:0;flex:1}
+.rbac-admin-row small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.rbac-active,.rbac-inactive{font-style:normal;font-weight:700}
+.rbac-active{color:#80dca0}.rbac-inactive{color:#ff929b}
+#page-admin-management .columns{align-items:start}
+#adminPermissionGroups{max-height:560px;overflow:auto}
+@media(max-width:760px){.rbac-permission-grid{grid-template-columns:1fr}#page-admin-management .columns{grid-template-columns:1fr}}

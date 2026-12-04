@@ -51,5 +51,14 @@ double_confirm_changes = false
 enable_confirmations = false
 secure_password_change = false
 
+# Enable authenticator-app MFA in the isolated local CI stack so the
+# admin smoke test can exercise the real AAL1 -> AAL2 flow.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [analytics]
 enabled = false
