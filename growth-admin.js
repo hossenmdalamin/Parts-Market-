@@ -13,7 +13,7 @@
   const host=document.getElementById(id+"List");if(!host||!db)return;
   host.textContent="লোড হচ্ছে...";
   if(id==="cart-recovery"){
-   const {data,error}=await db.from("abandoned_carts").select("id,items,item_count,estimated_total,recovery_phone,recovery_consent,last_seen_at,recovered_at").is("recovered_at",null).gte("last_seen_at",new Date(Date.now()-30*86400000).toISOString()).order("last_seen_at",{ascending:false}).limit(100);
+   const {data,error}=await db.from("abandoned_carts").select("id,items,item_count,estimated_total,recovery_phone,recovery_consent,last_seen_at,recovered_at").is("recovered_at",null).gte("last_seen_at",new Date(Date.now()-30*86400000).toISOString()).lte("last_seen_at",new Date(Date.now()-60*60*1000).toISOString()).order("last_seen_at",{ascending:false}).limit(100);
    if(error){host.textContent="কার্ট রিপোর্ট লোড হয়নি: "+error.message;return}
    host.innerHTML=(data||[]).map(c=>{const lines=(c.items||[]).map(i=>String(i.name||"Product")+" × "+Number(i.qty||1)).join(", ");const wa=c.recovery_consent&&c.recovery_phone?'<a target="_blank" rel="noopener" href="https://wa.me/88'+encodeURIComponent(c.recovery_phone)+'?text='+encodeURIComponent("আপনার Parts Market কার্টে রাখা পণ্যগুলো: "+lines+". অর্ডার সম্পন্ন করতে ওয়েবসাইটে ফিরে আসুন: https://parts-market.pages.dev/")+'">WhatsApp Reminder</a>':'<span class="muted">যোগাযোগের সম্মতি/নম্বর নেই</span>';return '<article class="admin-row"><span><b>'+Number(c.item_count)+'টি পণ্য · ৳'+Number(c.estimated_total).toLocaleString("en-BD")+'</b><small>'+esc(lines)+'<br>'+new Date(c.last_seen_at).toLocaleString("bn-BD")+'</small></span><span>'+wa+'</span></article>'}).join("")||'<p>এখনো কোনো অসম্পূর্ণ কার্ট নেই।</p>';
   }else if(id==="stock-history"){
