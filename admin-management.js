@@ -37,6 +37,7 @@
   }
   function canPage(page) {
     if (mainAdmin) return true;
+    if (page === "settings") return ["settings.manage","settings.store_profile","settings.branding","settings.social_links","settings.ticker"].some((key) => permissions[key] === true);
     if (page === "products") return ["products.view","products.create","products.name_edit","products.price_edit","products.description_edit","products.image_edit","products.edit","products.delete","stock.manage"].some((key) => permissions[key] === true);
     if (page === "orders") return ["orders.view","orders.update","orders.status_update","orders.steadfast_book","orders.steadfast_track","orders.delete"].some((key) => permissions[key] === true);
     if (page === "growth") return ["growth.view","stock.view","stock.manage"].some((key) => permissions[key] === true);
@@ -67,8 +68,8 @@
     hide("#newProduct", !allowed("products.create"));
     const productForm = $("#productForm");
     const editingProduct = !!productForm?.elements.id.value;
-    hide("#productForm button[type=submit]", editingProduct ? !allowed("products.edit") : !allowed("products.create"));
-    hide("#productsList [data-edit]", !allowed("products.edit"));
+    hide("#productForm button[type=submit]", editingProduct ? !["products.edit","products.name_edit","products.price_edit","products.description_edit","products.image_edit","stock.manage"].some(allowed) : !allowed("products.create"));
+    hide("#productsList [data-edit]", !["products.edit","products.name_edit","products.price_edit","products.description_edit","products.image_edit"].some(allowed));
     hide("#productsList [data-delete]", !allowed("products.delete"));
     hide("#productsList [data-stock-inc],#productsList [data-stock-dec]", !allowed("stock.manage"));
     hide("#exportReport", !allowed("reports.export"));
@@ -79,6 +80,8 @@
     hide("#ordersList [data-track-steadfast]", !allowed("orders.update") && !allowed("orders.steadfast_track"));
     hide("#ordersList [data-order-delete]", !allowed("orders.delete"));
     hide("[data-restock-contact]", !allowed("stock.manage"));
+    const settingsForm = $("#settingsForm");
+    if (settingsForm) settingsForm.querySelectorAll("input,textarea,select,button[type=submit]").forEach((node) => { const name = node.name || ""; const key = name === "store_name" ? "settings.store_profile" : name === "logo_url" ? "settings.branding" : ["facebook_url","youtube_url","tiktok_url"].includes(name) ? "settings.social_links" : ["ticker_message","ticker_enabled"].includes(name) ? "settings.ticker" : "settings.manage"; node.disabled = !allowed("settings.manage") && !allowed(key); });
     const growthProducts = $("#growthProducts")?.closest(".panel");
     const growthRestock = $("#growthRestock")?.closest(".panel");
     if (growthProducts) growthProducts.hidden = !allowed("growth.view");
