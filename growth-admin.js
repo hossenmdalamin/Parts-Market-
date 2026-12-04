@@ -9,6 +9,8 @@
  addPage("cart-recovery","Abandoned Cart Recovery","অসম্পূর্ণ কার্ট—সাম্প্রতিক ৩০ দিন; শুধু সম্মতিপ্রাপ্ত নম্বরে WhatsApp যোগাযোগ করুন");
  addPage("stock-history","Stock Movement History","পণ্যের স্টক পরিবর্তনের স্বয়ংক্রিয় ইতিহাস");
  if(isMainAdmin)addPage("activity-log","Admin Activity Log","Product ও Order পরিবর্তনের Main Admin-only audit history");
+ const auditAccessObserver=new MutationObserver(()=>{if(isMainAdmin){addNav("activity-log","Activity Log");addPage("activity-log","Admin Activity Log","Product ও Order পরিবর্তনের Main Admin-only audit history");}});
+ const loginHistoryNav=document.getElementById("loginHistoryNav");if(loginHistoryNav)auditAccessObserver.observe(loginHistoryNav,{attributes:true,attributeFilter:["hidden"]});
  async function load(id){
   const host=document.getElementById(id+"List");if(!host||!db)return;
   host.textContent="লোড হচ্ছে...";
