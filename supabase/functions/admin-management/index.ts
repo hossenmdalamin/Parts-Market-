@@ -87,7 +87,8 @@ Deno.serve(async (req) => {
         return reply({ success: true });
       }
       const active = body.is_active === true;
-      const { error } = await admin.from("admin_permissions").upsert({ user_id: targetId, permissions: body.permissions ?? defaults, is_active: active, updated_by: actorId }, { onConflict: "user_id" });
+      const { data: currentAccess } = await admin.from("admin_permissions").select("permissions").eq("user_id", targetId).maybeSingle();
+      const { error } = await admin.from("admin_permissions").upsert({ user_id: targetId, permissions: currentAccess?.permissions ?? defaults, is_active: active, updated_by: actorId }, { onConflict: "user_id" });
       if (error) throw error;
       await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: active ? "admin.activate" : "admin.deactivate", entity_type: "admin", entity_id: targetId, after_data: { is_active: active } });
       return reply({ success: true, is_active: active });
