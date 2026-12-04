@@ -93,6 +93,9 @@ jobs:
       - name: Run existing Phase 1 regression checks
         run: node tests/phase-1-static-check.cjs
 
+      - name: Main Admin shared tab reorder contract tests
+        run: node tests/admin-tab-reorder-contract.cjs
+
       - name: Install browser test dependencies
         run: |
           npm install --no-save playwright
