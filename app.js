@@ -51,8 +51,19 @@ function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");
 function saveCart(){writeStoredValue("pm_cart",cart);renderCart()}
 function showModal(id){$(id).classList.add("show");$("overlay").classList.add("show")}
 function hideModal(id){$(id).classList.remove("show");if(id==="checkoutModal"&&directOrderItems?.length){directOrderItems=null;removeStoredValue("pm_direct_order", "session");appliedCoupon={code:"",discount:0};$("couponCode").value="";$("couponMessage").textContent="";renderCouponSummary()}if(!document.querySelector(".modal.show")&&!$("cartDrawer").classList.contains("open"))$("overlay").classList.remove("show")}
-function openCart(){$("cartDrawer").classList.add("open");$("overlay").classList.add("show")}
-function closeCart(){$("cartDrawer").classList.remove("open");if(!document.querySelector(".modal.show"))$("overlay").classList.remove("show")}
+let cartHistoryEntry=false;
+function openCart(){
+ const drawer=$("cartDrawer");if(drawer.classList.contains("open"))return;
+ drawer.classList.add("open");$("overlay").classList.add("show");
+ if(!cartHistoryEntry){history.pushState({...history.state,pmCartDrawer:true},"",window.location.href);cartHistoryEntry=true}
+}
+function closeCart(fromPopState=false){
+ const drawer=$("cartDrawer");if(!drawer.classList.contains("open"))return;
+ drawer.classList.remove("open");if(!document.querySelector(".modal.show"))$("overlay").classList.remove("show");
+ if(cartHistoryEntry){cartHistoryEntry=false;if(!fromPopState)history.back()}
+}
+window.addEventListener("popstate",()=>{if(cartHistoryEntry){cartHistoryEntry=false;closeCart(true)}});
+
 function fallbackProducts(){return [
 {id:"demo-1",name:"CNC Master Cylinder",price:5000,category:"Brake",stock:5,compatibility:"Universal",description:"Premium CNC brake master cylinder",image:"",demo:true},
 {id:"demo-2",name:"Adeline Clutch Lever",price:2800,category:"Clutch",stock:8,compatibility:"Universal",description:"Precision clutch lever",image:"",demo:true},
@@ -785,10 +796,14 @@ function applyStoreTheme(theme){
 }
 document.querySelectorAll("[data-store-theme]").forEach(button=>button.addEventListener("click",()=>applyStoreTheme(button.dataset.storeTheme)));
 try{applyStoreTheme(localStorage.getItem("pm_store_theme")||"cyber")}catch{applyStoreTheme("cyber")}
-$("mobileCartOpen")?.addEventListener("click",openCart);
-$("mobileAccountOpen")?.addEventListener("click",openAdmin);
+const mobileNavItems=[...document.querySelectorAll(".pm-mobile-bottom-nav [data-mobile-nav]")];
+function setMobileNavActive(active){mobileNavItems.forEach(item=>{const selected=item===active;item.classList.toggle("active",selected);if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current")})}
+$("mobileHomeOpen")?.addEventListener("click",()=>{setMobileNavActive($("mobileHomeOpen"));$("products")?.scrollIntoView({behavior:"smooth",block:"start"})});
+$("mobileCatalogueOpen")?.addEventListener("click",()=>{setMobileNavActive($("mobileCatalogueOpen"));const trigger=$("pmCategoryOpen");if(trigger)trigger.click();else $("categories")?.scrollIntoView({behavior:"smooth",block:"start"})});
+$("mobileSearchOpen")?.addEventListener("click",()=>{setMobileNavActive($("mobileSearchOpen"));const search=$("search");search?.scrollIntoView({behavior:"smooth",block:"center"});search?.focus({preventScroll:true})});
+$("mobileCartOpen")?.addEventListener("click",()=>{setMobileNavActive($("mobileCartOpen"));openCart()});
+$("mobileAccountOpen")?.addEventListener("click",()=>{setMobileNavActive($("mobileAccountOpen"));openAdmin()});
 const syncMobileCartCount=()=>{const count=$("mobileCartCount");if(count)count.textContent=String(cart.reduce((n,item)=>n+Number(item.qty||0),0))};
 const originalRenderCart=renderCart;
 renderCart=function(){originalRenderCart();syncMobileCartCount()};
 syncMobileCartCount();
-document.querySelectorAll(".pm-mobile-bottom-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".pm-mobile-bottom-nav a").forEach(item=>item.classList.toggle("active",item===link))}));
