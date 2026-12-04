@@ -15,7 +15,7 @@
     dashboard:"dashboard.view", products:"products.view", categories:"categories.manage",
     orders:"orders.view", customers:"customers.view", reports:"reports.view",
     coupons:"coupons.manage", settings:"settings.manage", "bike-models":"bike_models.manage",
-    growth:"growth.view", "cart-recovery":"marketing.recovery", "stock-history":"stock.view", "activity-log":"activity_logs.view", "login-history":null, "admin-management":"admins.manage",
+    growth:"growth.view", "cart-recovery":"marketing.recovery", "stock-history":"stock.view", "activity-log":null, "login-history":null, "admin-management":"admins.manage",
   };
   let mainAdmin = false, currentUserId = "", permissions = {}, admins = [], selected = null;
   let wrapped = false;
@@ -90,7 +90,7 @@
   function applyNavigation() {
     document.querySelectorAll("[data-page]").forEach((button) => {
       const name = button.dataset.page;
-      button.hidden = name === "admin-management" ? !mainAdmin : (!mainAdmin && !canPage(name));
+      button.hidden = (name === "admin-management" || name === "activity-log") ? !mainAdmin : (!mainAdmin && !canPage(name));
     });
     applyActionControls();
     const managementPage = $("page-admin-management");
