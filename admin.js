@@ -11,7 +11,7 @@ function showMfaPanel({enrolling=false,qr="",secret=""}={}){
 async function ensureAdminMfa(){
  const listed=await db.auth.mfa.listFactors();
  if(listed.error){msg('loginMsg','MFA যাচাই করা যায়নি: '+listed.error.message);return false}
- const allFactors=listed.data?.totp||[];
+ const allFactors=(listed.data?.all||[]).filter(x=>x.factor_type==='totp');
  const factors=allFactors.filter(x=>x.status==='verified');
  let enrolling=false,qr="",secret="";
  if(factors.length){
