@@ -32,6 +32,9 @@
   }
   function canPage(page) {
     if (mainAdmin) return true;
+    if (page === "products") return ["products.view","products.create","products.edit","products.delete","stock.manage"].some((key) => permissions[key] === true);
+    if (page === "orders") return ["orders.view","orders.update","orders.delete"].some((key) => permissions[key] === true);
+    if (page === "growth") return ["growth.view","stock.view","stock.manage"].some((key) => permissions[key] === true);
     const key = pagePermission[page];
     return !!key && permissions[key] === true;
   }
@@ -68,6 +71,10 @@
     hide("#ordersList [data-status],#ordersList [data-save-courier],#ordersList [data-book-steadfast],#ordersList [data-track-steadfast]", !allowed("orders.update"));
     hide("#ordersList [data-order-delete]", !allowed("orders.delete"));
     hide("[data-restock-contact]", !allowed("stock.manage"));
+    const growthProducts = $("#growthProducts")?.closest(".panel");
+    const growthRestock = $("#growthRestock")?.closest(".panel");
+    if (growthProducts) growthProducts.hidden = !allowed("growth.view");
+    if (growthRestock) growthRestock.hidden = !allowed("stock.view") && !allowed("stock.manage");
   }
   function observeActionChanges() {
     const app = $("app");
