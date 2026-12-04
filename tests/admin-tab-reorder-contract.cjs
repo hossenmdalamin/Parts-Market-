@@ -7,8 +7,8 @@ const css = fs.readFileSync("admin.css", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261204133000_admin_panel_tab_order.sql", "utf8");
 
 assert.match(html, /id="tabReorderHint"[^>]*hidden/);
-assert.match(html, /admin\.css\?v=main-admin-tab-reorder-v1/);
-assert.match(html, /admin\.js\?v=main-admin-tab-reorder-v1/);
+assert.match(html, /admin\.css\?v=admin-tabs-responsive-v2/);
+assert.match(html, /admin\.js\?v=admin-tabs-responsive-v2/);
 assert.match(js, /async function loadAdminTabOrder/);
 assert.match(js, /from\('admin_panel_settings'\)\.select\('tab_order'\)/);
 assert.match(js, /from\('admin_panel_settings'\)\.upsert/);
