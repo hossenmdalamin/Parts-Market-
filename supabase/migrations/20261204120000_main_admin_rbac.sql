@@ -7,7 +7,9 @@ create table if not exists public.admin_permissions (
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
-alter table public.admin_permissions enable row level security;\nrevoke all on table public.admin_permissions from public, anon;\ngrant select on table public.admin_permissions to authenticated;
+alter table public.admin_permissions enable row level security;
+revoke all on table public.admin_permissions from public, anon;
+grant select on table public.admin_permissions to authenticated;
 
 create or replace function public.has_admin_permission(permission_key text)
 returns boolean
