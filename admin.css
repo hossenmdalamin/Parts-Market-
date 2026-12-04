@@ -143,14 +143,22 @@
 @media(max-width:560px){.audit-change{grid-template-columns:1fr;gap:3px}}
 
 
-/* Main Admin-only drag-and-drop ordering for the shared admin navigation. */
-.tab-reorder-hint{display:block;color:#aeb4c0;font-size:11px;line-height:1.5;margin:10px 4px;padding:8px 9px;border:1px dashed #454b56;border-radius:7px}
-#nav.tab-reorder-enabled>button[data-page]{cursor:grab;user-select:none;-webkit-user-select:none}
-#nav.tab-reorder-enabled>button.tab-dragging{opacity:.42;outline:2px dashed var(--red);outline-offset:2px}
-#nav.tab-reordering>button[data-page]{transition:transform .12s ease,opacity .12s ease}
+
+/* Responsive pill navigation: full grid at top, compact swipe rail while scrolling. */
 @media(max-width:760px){
- .tab-reorder-hint{flex:0 0 100%;margin:5px 2px 0;text-align:center}
- #nav.tab-reorder-enabled{flex-wrap:wrap}
- #nav.tab-reorder-enabled>button[data-page]{touch-action:pan-x}
- #nav.tab-reorder-enabled.tab-reordering{overflow-x:auto;overflow-y:hidden}
+ .sidebar{position:sticky;top:0;z-index:20;padding:8px 10px 10px;transition:padding .18s ease,box-shadow .18s ease}
+ #nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;overflow:visible}
+ #nav>button[data-page]{min-width:0;width:100%;min-height:48px;justify-content:center;align-items:center;flex-direction:column;gap:2px;padding:7px 3px;border:1px solid #303640;border-radius:999px;background:#171b22;text-align:center;font-size:10px;line-height:1.15;white-space:normal}
+ #nav>button[data-page] span{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
+ #nav>button[data-page].active{background:#38212a;border-color:#8b3442;box-shadow:inset 0 0 0 1px #e63946;color:#fff}
+ #nav>button[data-page] i{position:absolute;transform:translate(17px,-15px)}
+ #nav.tab-reorder-enabled>button[data-page]{touch-action:pan-y}
+ #nav.tab-reordering{overflow:visible}
+ .sidebar.sidebar-compact{padding:5px 9px;box-shadow:0 5px 18px #0009}
+ .sidebar.sidebar-compact #nav{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
+ .sidebar.sidebar-compact #nav::-webkit-scrollbar{display:none}
+ .sidebar.sidebar-compact #nav>button[data-page]{flex:0 0 auto;width:auto;min-width:max-content;min-height:36px;flex-direction:row;gap:6px;padding:7px 13px;font-size:11px;white-space:nowrap}
+ .sidebar.sidebar-compact #nav>button[data-page] span{max-width:none;white-space:nowrap}
+ .sidebar.sidebar-compact #nav>button[data-page] i{position:static;transform:none}
+ .sidebar.sidebar-compact #nav.tab-reordering{overflow-x:auto;overflow-y:hidden}
 }
