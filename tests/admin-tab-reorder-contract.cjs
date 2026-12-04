@@ -17,7 +17,7 @@ assert.match(js, /if\(!nav\|\|!isMainAdmin/);
 assert.match(js, /touchstart/);
 assert.match(js, /touchmove/);
 assert.match(js, /dragstart/);
-assert.match(js, /adminTabOrder/);
+assert.match(js, /function currentAdminTabOrder/);
 assert.match(js, /filter\(id=>byId\.has\(id\)\)/, "unknown tabs must be ignored safely");
 assert.match(js, /buttons\.map\(button=>button\.dataset\.page\)\.filter\(id=>!order\.includes\(id\)\)/, "new tabs must be appended");
 assert.match(js, /isMainAdmin=data\.role==='main_admin';window\.pmIsMainAdmin=isMainAdmin;await loadAdminTabOrder\(\)/);
