@@ -57,7 +57,9 @@
     const allowed = (key) => mainAdmin || permissions[key] === true;
     const hide = (selector, yes) => document.querySelectorAll(selector).forEach((node) => { node.hidden = !!yes; });
     hide("#newProduct", !allowed("products.create"));
-    hide("#productForm button[type=submit]", !allowed("products.create") && !allowed("products.edit"));
+    const productForm = $("#productForm");
+    const editingProduct = !!productForm?.elements.id.value;
+    hide("#productForm button[type=submit]", editingProduct ? !allowed("products.edit") : !allowed("products.create"));
     hide("#productsList [data-edit]", !allowed("products.edit"));
     hide("#productsList [data-delete]", !allowed("products.delete"));
     hide("#productsList [data-stock-inc],#productsList [data-stock-dec]", !allowed("stock.manage"));
