@@ -143,9 +143,9 @@
     });
     document.querySelectorAll("[data-admin-remove]").forEach((button) => button.onclick = async () => {
       const target = admins.find((a) => a.id === button.dataset.adminRemove);
-      if (!target || !confirm(target.email + " থেকে Admin access সরিয়ে Customer হিসেবে ফিরিয়ে দেবেন? সব সক্রিয় সেশন লগআউট হবে।")) return;
+      if (!target || !confirm(target.email + " থেকে Admin access সরিয়ে Customer হিসেবে ফিরিয়ে দেবেন?")) return;
       button.disabled = true;
-      try { await invoke({ action:"remove", user_id:target.id }); selected = null; await loadAdmins(); window.toast?.("Admin access সরানো হয়েছে এবং সেশন বাতিল হয়েছে।"); }
+      try { await invoke({ action:"remove", user_id:target.id }); selected = null; await loadAdmins(); window.toast?.("Admin access সরানো হয়েছে। Database এখন থেকে এই অ্যাকাউন্টকে Admin হিসেবে অনুমোদন করবে না।"); }
       catch (error) { window.toast?.("Remove করা যায়নি: " + error.message); button.disabled = false; }
     });
   }
