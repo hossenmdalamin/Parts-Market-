@@ -6,7 +6,7 @@ const pages = ["index.html", "product.html", "track.html", "admin.html"];
 
 assert.match(i18n, /function replaceKnownPhrases\(value,target\)/);
 assert.match(i18n, /result=replaceKnownPhrases\(raw,target\)/);
-assert.match(i18n, /entries\.sort\(\(a,b\)=>b\[0\]\.length-a\[0\]\.length\)/);
+assert.match(i18n, /Object\.entries\(entries\)\.sort\(\(a,b\)=>b\[0\]\.length-a\[0\]\.length\)/, "phrase entries must be converted to iterable pairs and sorted longest-first");
 assert.match(i18n, /window\.PartsMarketI18n=/);
 
 for (const page of pages) {
