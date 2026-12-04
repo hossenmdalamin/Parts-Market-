@@ -918,3 +918,8 @@ body[data-store-theme="dark"] .pm-mobile-bottom-nav{background:#10141b;border-co
  .product-image{height:190px!important;min-height:190px!important}
  .pm-theme-switcher button{padding:5px 8px}
 }
+
+
+/* Product detail images retain their source aspect ratio without cropping. */
+.detail-main-image{height:auto;min-height:280px;max-height:72vh;padding:8px}.detail-main-image img{display:block;width:100%;height:auto;max-width:100%;max-height:70vh;object-fit:contain;object-position:center}.detail-thumbs img{object-fit:contain!important}
+@media(max-width:760px){.detail-main-image{height:auto;min-height:220px;max-height:68vh}.detail-main-image img{max-height:66vh}}
