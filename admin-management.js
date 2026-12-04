@@ -37,7 +37,7 @@
   }
   function canPage(page) {
     if (mainAdmin) return true;
-    if (page === "settings") return ["settings.manage","settings.store_profile","settings.branding","settings.social_links","settings.ticker"].some((key) => permissions[key] === true);
+    if (page === "settings") return ["settings.manage","settings.store_profile","settings.contact_phone","settings.branding","settings.social_links","settings.ticker"].some((key) => permissions[key] === true);
     if (page === "products") return ["products.view","products.create","products.name_edit","products.price_edit","products.description_edit","products.image_edit","products.edit","products.delete","stock.manage"].some((key) => permissions[key] === true);
     if (page === "orders") return ["orders.view","orders.update","orders.status_update","orders.steadfast_book","orders.steadfast_track","orders.delete"].some((key) => permissions[key] === true);
     if (page === "growth") return ["growth.view","stock.view","stock.manage"].some((key) => permissions[key] === true);
@@ -83,9 +83,9 @@
     const settingsForm = $("#storeSettingsForm");
     if (settingsForm) settingsForm.querySelectorAll("input,textarea,select,button[type=submit]").forEach((node) => {
       const name = node.name || "";
-      const key = name === "store_name" ? "settings.store_profile" : name === "logo" ? "settings.branding" : ["facebook_url","youtube_url","tiktok_url"].includes(name) ? "settings.social_links" : ["ticker_message","ticker_enabled"].includes(name) ? "settings.ticker" : null;
+      const key = name === "store_name" ? "settings.store_profile" : name === "whatsapp_phone" ? "settings.contact_phone" : name === "logo" ? "settings.branding" : ["facebook_url","youtube_url","tiktok_url"].includes(name) ? "settings.social_links" : ["ticker_message","ticker_enabled"].includes(name) ? "settings.ticker" : null;
       node.disabled = node.type === "submit"
-        ? !["settings.manage","settings.store_profile","settings.branding","settings.social_links","settings.ticker"].some(allowed)
+        ? !["settings.manage","settings.store_profile","settings.contact_phone","settings.branding","settings.social_links","settings.ticker"].some(allowed)
         : !allowed(key || "settings.manage");
     });
     const growthProducts = $("#growthProducts")?.closest(".panel");
