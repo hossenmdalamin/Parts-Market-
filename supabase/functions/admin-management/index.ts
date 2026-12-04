@@ -101,6 +101,22 @@ Deno.serve(async (req) => {
         return { id: p.id, email: u?.email ?? "(email unavailable)", created_at: u?.created_at, last_sign_in_at: u?.last_sign_in_at, is_active: access?.is_active ?? false, permissions: access?.permissions ?? {} };
       }) });
     }
+    if (action === "resend_verification") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
+      const existingUser = await findAuthUserByEmail(admin, email);
+      if (!existingUser) return reply({ error: "এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন Admin হলে Invitation ব্যবহার করুন।", code: "ACCOUNT_NOT_FOUND" }, 404);
+      if (existingUser.email_confirmed_at) return reply({ error: "এই ইমেইলটি ইতিমধ্যে Verified। এখন বিদ্যমান অ্যাকাউন্ট অনুমোদন করুন।", code: "EMAIL_ALREADY_VERIFIED" }, 409);
+      const { error: resendError } = await admin.auth.resend({ type: "signup", email });
+      if (resendError) {
+        const message = String(resendError.message ?? "");
+        if (resendError.status === 429 || /rate.?limit|too many requests/i.test(message)) {
+          return reply({ error: "Verification ইমেইল পাঠানোর সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।", code: "EMAIL_RATE_LIMITED" }, 429);
+        }
+        throw resendError;
+      }
+      return reply({ success: true, verification_sent: true, email });
+    }
     if (action === "approve_existing") {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
