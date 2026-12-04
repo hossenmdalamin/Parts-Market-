@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://yxptguaexcanlmvomlny.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=premium-animation-v1">
+  <link rel="stylesheet" href="./styles.css?v=product-image-ratio-v1">
   <link rel="stylesheet" href="./language.css?v=strict-bilingual-v2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config-loader.js"></script>
@@ -56,6 +56,13 @@
       </a>
     </div>
     <div class="social-links top-social-links" id="socialLinks" aria-label="Facebook, TikTok ও YouTube লিংক"></div>
+  </div>
+
+  <div class="pm-theme-switcher" role="group" aria-label="ওয়েবসাইটের থিম নির্বাচন">
+    <span>THEME</span>
+    <button type="button" data-store-theme="cyber" aria-pressed="true">Cyber Racing</button>
+    <button type="button" data-store-theme="light" aria-pressed="false">Light</button>
+    <button type="button" data-store-theme="dark" aria-pressed="false">Dark</button>
   </div>
   <div id="siteNewsTicker" class="site-news-ticker" hidden></div>
 
@@ -113,6 +120,14 @@
 
     <section class="section recent-section" id="recentlyViewedSection" hidden><div class="section-heading"><div><p class="eyebrow">YOUR BROWSING HISTORY</p><h2>সম্প্রতি দেখা পণ্য</h2></div></div><div id="recentlyViewedGrid" class="recently-viewed-grid"></div></section>
   </main>
+
+  <nav class="pm-mobile-bottom-nav" aria-label="মোবাইল নেভিগেশন">
+    <a href="./" class="active"><span aria-hidden="true">⌂</span><small>হোম</small></a>
+    <a href="#categories"><span aria-hidden="true">▦</span><small>ক্যাটাগরি</small></a>
+    <a href="#products"><span aria-hidden="true">⌕</span><small>পণ্য</small></a>
+    <button type="button" id="mobileCartOpen"><span aria-hidden="true">🛒</span><small>কার্ট <b id="mobileCartCount">0</b></small></button>
+    <button type="button" id="mobileAccountOpen"><span aria-hidden="true">♙</span><small>অ্যাকাউন্ট</small></button>
+  </nav>
   <div id="compareTray" class="compare-tray" hidden><span>তুলনার জন্য: <b id="compareTrayItems"></b></span><button id="compareOpen" type="button" disabled>তুলনা দেখুন</button><button id="compareClear" type="button">✕</button></div>
   <section id="compareModal" class="compare-modal" hidden><div class="compare-modal-card"><header><h2>পণ্যের তুলনা</h2><button id="compareClose" type="button">✕</button></header><div id="compareTable"></div></div></section>
 

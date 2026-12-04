@@ -773,3 +773,22 @@ if(initialParams.get("checkout")==="direct"){
   history.replaceState({}, "", location.pathname);
 }
 if(initialParams.get("cart")==="1"){openCart();history.replaceState({}, "", location.pathname)}
+
+
+/* Customer-selectable storefront themes and mobile navigation */
+function applyStoreTheme(theme){
+ const allowed=["cyber","light","dark"];
+ const selected=allowed.includes(theme)?theme:"cyber";
+ document.body.dataset.storeTheme=selected;
+ try{localStorage.setItem("pm_store_theme",selected)}catch{}
+ document.querySelectorAll("[data-store-theme]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.storeTheme===selected)));
+}
+document.querySelectorAll("[data-store-theme]").forEach(button=>button.addEventListener("click",()=>applyStoreTheme(button.dataset.storeTheme)));
+try{applyStoreTheme(localStorage.getItem("pm_store_theme")||"cyber")}catch{applyStoreTheme("cyber")}
+$("mobileCartOpen")?.addEventListener("click",openCart);
+$("mobileAccountOpen")?.addEventListener("click",openAdmin);
+const syncMobileCartCount=()=>{const count=$("mobileCartCount");if(count)count.textContent=String(cart.reduce((n,item)=>n+Number(item.qty||0),0))};
+const originalRenderCart=renderCart;
+renderCart=function(){originalRenderCart();syncMobileCartCount()};
+syncMobileCartCount();
+document.querySelectorAll(".pm-mobile-bottom-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".pm-mobile-bottom-nav a").forEach(item=>item.classList.toggle("active",item===link))}));
