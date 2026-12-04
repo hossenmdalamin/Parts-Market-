@@ -78,6 +78,7 @@ jobs:
       - name: Validate local helper script syntax
         run: |
           node --check config-loader.js
+          node --check admin.js
           node --check tests/local-auth-storage-smoke.mjs
           node --check tests/local-app-browser-smoke.cjs
           node --check scripts/create-local-admin.mjs
@@ -92,6 +93,9 @@ jobs:
 
       - name: Run existing Phase 1 regression checks
         run: node tests/phase-1-static-check.cjs
+
+      - name: Main Admin shared tab reorder contract tests
+        run: node tests/admin-tab-reorder-contract.cjs
 
       - name: Install browser test dependencies
         run: |
