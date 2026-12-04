@@ -60,6 +60,30 @@ Deno.serve(async (req) => {
         return { id: p.id, email: u?.email ?? "(email unavailable)", created_at: u?.created_at, last_sign_in_at: u?.last_sign_in_at, is_active: access?.is_active ?? false, permissions: access?.permissions ?? {} };
       }) });
     }
+    if (action === "approve_existing") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
+      let existingUser: any = null;
+      for (let page = 1; page <= 10; page++) {
+        const { data: pageData, error: pageError } = await admin.auth.admin.listUsers({ page, perPage: 100 });
+        if (pageError) throw pageError;
+        existingUser = pageData.users.find((user) => user.email?.toLowerCase() === email) ?? null;
+        if (existingUser || pageData.users.length < 100) break;
+      }
+      if (!existingUser) return reply({ error: "এই ইমেইলে কোনো বিদ্যমান অ্যাকাউন্ট পাওয়া যায়নি। আগে Customer-কে স্বাভাবিকভাবে অ্যাকাউন্ট তৈরি করতে বলুন।", code: "ACCOUNT_NOT_FOUND" }, 404);
+      if (!existingUser.email_confirmed_at) return reply({ error: "এই অ্যাকাউন্টের ইমেইল এখনো Verified নয়। অ্যাকাউন্টধারীকে আগে ইমেইল যাচাই করতে হবে।", code: "EMAIL_NOT_VERIFIED" }, 403);
+      if (existingUser.id === actorId) return reply({ error: "নিজের অ্যাকাউন্টকে এভাবে Admin করা যাবে না।" }, 400);
+      const { data: existingProfile, error: profileLookupError } = await admin.from("profiles").select("role").eq("id", existingUser.id).maybeSingle();
+      if (profileLookupError) throw profileLookupError;
+      if (existingProfile?.role === "main_admin") return reply({ error: "Main Admin অ্যাকাউন্ট পরিবর্তন করা যাবে না।" }, 409);
+      if (existingProfile?.role === "admin") return reply({ success: true, already_admin: true, email });
+      const { error: promoteError } = await admin.from("profiles").upsert({ id: existingUser.id, role: "admin" }, { onConflict: "id" });
+      if (promoteError) throw promoteError;
+      const { error: permissionError } = await admin.from("admin_permissions").upsert({ user_id: existingUser.id, permissions: defaults, is_active: true, updated_by: actorId }, { onConflict: "user_id" });
+      if (permissionError) throw permissionError;
+      await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.approve_existing", entity_type: "admin", entity_id: existingUser.id, after_data: { email, email_verified: true, permissions: defaults } });
+      return reply({ success: true, approved_existing: true, email });
+    }
     if (action === "invite") {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "সঠিক ইমেইল ঠিকানা লিখুন।" }, 400);
