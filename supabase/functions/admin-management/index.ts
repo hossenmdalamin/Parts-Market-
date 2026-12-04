@@ -11,6 +11,9 @@ const permissionKeys = [
   "coupons.manage","stock.view","stock.manage","reports.view","reports.export",
   "settings.manage","activity_logs.view","growth.view",
   "bike_models.manage","marketing.recovery",
+  "products.name_edit","products.price_edit","products.image_edit","products.description_edit",
+  "orders.status_update","orders.steadfast_book","orders.steadfast_track",
+  "settings.store_profile","settings.branding","settings.social_links","settings.ticker",
 ];
 const defaults = Object.fromEntries(permissionKeys.map((key) => [key,
   ["dashboard.view","products.view","orders.view","customers.view"].includes(key)
@@ -54,7 +57,11 @@ Deno.serve(async (req) => {
         if (data.users.length < 100) break;
       }
       const byId = new Map(users.map((u) => [u.id, u]));
-      return reply({ admins: (profiles ?? []).map((p) => {
+      const mainAdminCount = (await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "main_admin")).count ?? 0;
+      const totalAdminCount = (profiles ?? []).length + mainAdminCount;
+      const activeCount = (accessRows ?? []).filter((a) => a.is_active).length;
+      const inactiveCount = (profiles ?? []).length - activeCount;
+      return reply({ stats: { total_users: users.length, total_customers: Math.max(0, users.length - totalAdminCount), total_admins: totalAdminCount, main_admins: mainAdminCount, active_admins: activeCount, inactive_admins: inactiveCount }, admins: (profiles ?? []).map((p) => {
         const u = byId.get(p.id);
         const access = (accessRows ?? []).find((a) => a.user_id === p.id);
         return { id: p.id, email: u?.email ?? "(email unavailable)", created_at: u?.created_at, last_sign_in_at: u?.last_sign_in_at, is_active: access?.is_active ?? false, permissions: access?.permissions ?? {} };
@@ -118,6 +125,20 @@ Deno.serve(async (req) => {
       if (permissionError) throw permissionError;
       await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.invite", entity_type: "admin", entity_id: invited.id, after_data: { email } });
       return reply({ success: true, email });
+    }
+    if (action === "remove") {
+      const targetId = String(body.user_id ?? "");
+      if (!targetId || targetId === actorId) return reply({ error: "নিজের বা Main Admin অ্যাকাউন্ট Remove করা যাবে না।" }, 400);
+      const { data: target, error: targetError } = await admin.from("profiles").select("role").eq("id", targetId).single();
+      if (targetError || target?.role !== "admin") return reply({ error: "শুধু সাধারণ Admin Remove করা যাবে।" }, 404);
+      const { error: revokeError } = await admin.auth.admin.signOut(targetId, "global");
+      if (revokeError) throw revokeError;
+      const { error: demoteError } = await admin.from("profiles").update({ role: "customer" }).eq("id", targetId);
+      if (demoteError) throw demoteError;
+      const { error: permissionDeleteError } = await admin.from("admin_permissions").delete().eq("user_id", targetId);
+      if (permissionDeleteError) throw permissionDeleteError;
+      await admin.from("admin_activity_logs").insert({ actor_id: actorId, actor_email: authData.user.email, action: "admin.remove", entity_type: "admin", entity_id: targetId, after_data: { role: "customer", sessions_revoked: true } });
+      return reply({ success: true, removed: true });
     }
     if (action === "permissions" || action === "active") {
       const targetId = String(body.user_id ?? "");
