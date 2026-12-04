@@ -122,11 +122,11 @@
   </main>
 
   <nav class="pm-mobile-bottom-nav" aria-label="মোবাইল নেভিগেশন">
-    <a href="./" class="active"><span aria-hidden="true">⌂</span><small>হোম</small></a>
-    <a href="#categories"><span aria-hidden="true">▦</span><small>ক্যাটাগরি</small></a>
-    <a href="#products"><span aria-hidden="true">⌕</span><small>পণ্য</small></a>
-    <button type="button" id="mobileCartOpen"><span aria-hidden="true">🛒</span><small>কার্ট <b id="mobileCartCount">0</b></small></button>
-    <button type="button" id="mobileAccountOpen"><span aria-hidden="true">♙</span><small>অ্যাকাউন্ট</small></button>
+    <button type="button" id="mobileHomeOpen" data-mobile-nav class="active" aria-current="page"><span aria-hidden="true">⌂</span><small>হোম</small></button>
+    <button type="button" id="mobileCatalogueOpen" data-mobile-nav><span aria-hidden="true">▦</span><small>ক্যাটাগরি</small></button>
+    <button type="button" id="mobileSearchOpen" data-mobile-nav><span aria-hidden="true">⌕</span><small>পণ্য</small></button>
+    <button type="button" id="mobileCartOpen" data-mobile-nav><span aria-hidden="true">🛒</span><small>কার্ট <b id="mobileCartCount">0</b></small></button>
+    <button type="button" id="mobileAccountOpen" data-mobile-nav><span aria-hidden="true">♙</span><small>অ্যাকাউন্ট</small></button>
   </nav>
   <div id="compareTray" class="compare-tray" hidden><span>তুলনার জন্য: <b id="compareTrayItems"></b></span><button id="compareOpen" type="button" disabled>তুলনা দেখুন</button><button id="compareClear" type="button">✕</button></div>
   <section id="compareModal" class="compare-modal" hidden><div class="compare-modal-card"><header><h2>পণ্যের তুলনা</h2><button id="compareClose" type="button">✕</button></header><div id="compareTable"></div></div></section>
