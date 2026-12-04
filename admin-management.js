@@ -164,6 +164,22 @@
     return true;
   }
   $("refreshAdminManagement")?.addEventListener("click", () => loadAdmins().catch((e) => window.toast?.(e.message)));
+  $("approveExistingAdminForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+    if (!confirm("এই Verified অ্যাকাউন্টটিকে সীমিত প্রাথমিক Permission দিয়ে Admin করবেন?")) return;
+    button.disabled = true; $("approveExistingAdminMsg").textContent = "অ্যাকাউন্ট যাচাই ও অনুমোদন হচ্ছে...";
+    try {
+      const result = await invoke({ action:"approve_existing", email:form.elements.email.value.trim() });
+      $("approveExistingAdminMsg").textContent = result.already_admin
+        ? "এই অ্যাকাউন্টটি ইতিমধ্যে Admin।"
+        : "বিদ্যমান অ্যাকাউন্টটি Admin হিসেবে যুক্ত হয়েছে।";
+      if (!result.already_admin) form.reset();
+      await loadAdmins();
+    } catch (error) {
+      $("approveExistingAdminMsg").textContent = "অনুমোদন হয়নি: " + error.message;
+    } finally { button.disabled = false; }
+  });
   $("inviteAdminForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
