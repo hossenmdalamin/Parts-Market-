@@ -141,3 +141,16 @@
 .audit-change b{font-size:.85rem}
 .audit-change span{font-size:.84rem;white-space:pre-wrap}
 @media(max-width:560px){.audit-change{grid-template-columns:1fr;gap:3px}}
+
+
+/* Main Admin-only drag-and-drop ordering for the shared admin navigation. */
+.tab-reorder-hint{display:block;color:#aeb4c0;font-size:11px;line-height:1.5;margin:10px 4px;padding:8px 9px;border:1px dashed #454b56;border-radius:7px}
+#nav.tab-reorder-enabled>button[data-page]{cursor:grab;user-select:none;-webkit-user-select:none}
+#nav.tab-reorder-enabled>button.tab-dragging{opacity:.42;outline:2px dashed var(--red);outline-offset:2px}
+#nav.tab-reordering>button[data-page]{transition:transform .12s ease,opacity .12s ease}
+@media(max-width:760px){
+ .tab-reorder-hint{flex:0 0 100%;margin:5px 2px 0;text-align:center}
+ #nav.tab-reorder-enabled{flex-wrap:wrap}
+ #nav.tab-reorder-enabled>button[data-page]{touch-action:pan-x}
+ #nav.tab-reorder-enabled.tab-reordering{overflow-x:auto;overflow-y:hidden}
+}
