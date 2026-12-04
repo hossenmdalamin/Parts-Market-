@@ -130,7 +130,7 @@
     if (nav) nav.hidden = !mainAdmin;
     if (mainAdmin) {
       permissions = Object.fromEntries(allKeys.map((key) => [key,true]));
-      applyNavigation(); wrapPage();
+      applyNavigation(); wrapPage(); observeActionChanges();
       return true;
     }
     const { data, error } = await db.from("admin_permissions").select("permissions,is_active").eq("user_id",currentUserId).maybeSingle();
@@ -142,7 +142,7 @@
       return false;
     }
     permissions = data.permissions || {};
-    applyNavigation(); wrapPage();
+    applyNavigation(); wrapPage(); observeActionChanges();
     return true;
   }
   $("refreshAdminManagement")?.addEventListener("click", () => loadAdmins().catch((e) => window.toast?.(e.message)));
