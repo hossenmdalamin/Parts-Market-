@@ -162,3 +162,9 @@
  .sidebar.sidebar-compact #nav>button[data-page] i{position:static;transform:none}
  .sidebar.sidebar-compact #nav.tab-reordering{overflow-x:auto;overflow-y:hidden}
 }
+
+/* Keep drag feedback styling available on desktop and mobile reorder mode. */
+#nav.tab-reorder-enabled>button[data-page]{cursor:grab;user-select:none;-webkit-user-select:none}
+#nav.tab-reorder-enabled>button.tab-dragging{opacity:.42;outline:2px dashed var(--red);outline-offset:2px}
+#nav.tab-reordering>button[data-page]{transition:transform .12s ease,opacity .12s ease}
+#nav.tab-reorder-enabled>button[data-page]:active{cursor:grabbing}
