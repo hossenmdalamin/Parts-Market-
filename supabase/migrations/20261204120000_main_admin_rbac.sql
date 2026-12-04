@@ -20,6 +20,7 @@ set search_path = ''
 as $$
   select case
     when auth.uid() is null then false
+    when coalesce(auth.jwt()->>'aal','aal1') <> 'aal2' then false
     when exists (select 1 from public.profiles p where p.id=auth.uid() and p.role='main_admin') then true
     else exists (
       select 1
@@ -57,7 +58,7 @@ on conflict(user_id) do nothing;
 
 drop policy if exists "admin permissions read own" on public.admin_permissions;
 create policy "admin permissions read own" on public.admin_permissions
-for select to authenticated using (user_id=(select auth.uid()) or public.is_main_admin());
+for select to authenticated using ((select auth.jwt()->>'aal')='aal2' and (user_id=(select auth.uid()) or public.is_main_admin()));
 
 -- Product access is split into read/create/edit/delete and stock operations.
 drop policy if exists "admins delete products" on public.products;
@@ -186,7 +187,7 @@ with check (public.has_admin_permission('marketing.recovery'));
 
 drop policy if exists "Main admin reads activity logs" on public.admin_activity_logs;
 create policy "activity log permission read" on public.admin_activity_logs for select to authenticated
-using (public.is_main_admin() or public.has_admin_permission('activity_logs.view'));
+using (public.has_admin_permission('activity_logs.view'));
 
 -- Login history remains Main Admin only; Main Admin always has full access.
 
