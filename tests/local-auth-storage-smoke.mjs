@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
 
 const apiUrl = (process.env.API_URL || process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const anonKey = process.env.ANON_KEY || process.env.SUPABASE_ANON_KEY;
@@ -60,7 +60,30 @@ async function createUser(email) {
   return result.data.user?.id || result.data.id;
 }
 
-async function signIn(email) {
+function decodeBase32(value) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of value.toUpperCase().replace(/=+$/, "")) {
+    const index = alphabet.indexOf(char);
+    assert.notEqual(index, -1, "TOTP secret must be valid Base32");
+    bits += index.toString(2).padStart(5, "0");
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(bytes);
+}
+
+function totp(secret) {
+  const counter = BigInt(Math.floor(Date.now() / 1000 / 30));
+  const message = Buffer.alloc(8);
+  message.writeBigUInt64BE(counter);
+  const digest = createHmac("sha1", decodeBase32(secret)).update(message).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = digest.readUInt32BE(offset) & 0x7fffffff;
+  return String(binary % 1000000).padStart(6, "0");
+}
+
+async function signIn(email, requireMfa = false) {
   const result = await request("/auth/v1/token?grant_type=password", {
     method: "POST",
     key: anonKey,
@@ -69,7 +92,36 @@ async function signIn(email) {
   });
   assert.equal(result.response.status, 200, "password login should succeed: " + result.raw);
   assert.ok(result.data.access_token, "Auth should return a user access token");
-  return result.data;
+  if (!requireMfa) return result.data;
+
+  const enrolled = await request("/auth/v1/factors", {
+    method: "POST",
+    key: anonKey,
+    token: result.data.access_token,
+    body: { factor_type: "totp", friendly_name: "Local CI smoke test" }
+  });
+  assert.equal(enrolled.response.status, 200, "local admin should enroll a disposable TOTP factor: " + enrolled.raw);
+  const factorId = enrolled.data.id;
+  const secret = enrolled.data.totp?.secret;
+  assert.ok(factorId && secret, "TOTP enrollment should return factor ID and secret");
+
+  const challenge = await request("/auth/v1/factors/" + factorId + "/challenge", {
+    method: "POST",
+    key: anonKey,
+    token: result.data.access_token,
+    body: {}
+  });
+  assert.ok(challenge.response.ok, "local admin should create an MFA challenge: " + challenge.raw);
+
+  const verified = await request("/auth/v1/factors/" + factorId + "/verify", {
+    method: "POST",
+    key: anonKey,
+    token: result.data.access_token,
+    body: { challenge_id: challenge.data.id, code: totp(secret) }
+  });
+  assert.ok(verified.response.ok, "local admin should verify its TOTP factor: " + verified.raw);
+  assert.ok(verified.data.access_token, "MFA verification should return an AAL2 access token");
+  return verified.data;
 }
 
 async function createProfile(id, role) {
@@ -129,7 +181,7 @@ try {
   originalFixturePrice = fixtureProduct.data[0].price;
 
   const customer = await signIn(customerEmail);
-  const admin = await signIn(adminEmail);
+  const admin = await signIn(adminEmail, true);
 
   const ownProfile = await request(
     "/rest/v1/profiles?id=eq." + customerId + "&select=id,role",
