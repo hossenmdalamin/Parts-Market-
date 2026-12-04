@@ -29,7 +29,7 @@ const backup = fs.readFileSync(".github/workflows/backup.yml", "utf8");
 assert.match(backup, /schedule:/);
 assert.match(backup, /workflow_dispatch:/);
 assert.match(backup, /BACKUP_ENCRYPTION_PASSPHRASE/);
-assert.match(backup, /openssl enc -aes-256-cbc/);
+assert.match(backup, /gpg --batch --yes --pinentry-mode loopback/);
 assert.match(backup, /retention-days: 7/);
 assert.doesNotMatch(backup, /SUPABASE_SERVICE_ROLE_KEY\s*:/);
 
