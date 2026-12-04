@@ -6,6 +6,10 @@ on:
     paths:
       - "app.js"
       - "index.html"
+      - "product.html"
+      - "product.js"
+      - "product-seo.js"
+      - "product-share.css"
       - "i18n.js"
       - "sw.js"
       - "functions/**"
@@ -20,6 +24,11 @@ on:
     branches: [main]
     paths:
       - "app.js"
+      - "index.html"
+      - "product.html"
+      - "product.js"
+      - "product-seo.js"
+      - "product-share.css"
       - "functions/**"
       - "worker.js"
       - "wrangler.jsonc"
@@ -46,8 +55,9 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
-          node --check admin.js
           node --check product.js
+          node --check product-seo.js
+          node --check admin.js
           node --check track.js
           node --check ticker.js
           node --check i18n.js
@@ -59,3 +69,5 @@ jobs:
           node --input-type=module --check < functions/api/resolve-tiktok.js
       - name: Run Phase 1 security and storage regression checks
         run: node tests/phase-1-static-check.cjs
+      - name: Run SEO, product sharing, performance and backup contract checks
+        run: node tests/seo-performance-contract.cjs

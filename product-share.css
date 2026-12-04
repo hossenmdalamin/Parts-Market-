@@ -1,0 +1,6 @@
+.detail-share-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.detail-share-actions a,.detail-share-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 14px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:#17191d;color:#f4f4f4;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.detail-share-actions .detail-share-whatsapp{border-color:rgba(37,211,102,.5)}
+.detail-share-actions .detail-share-facebook{border-color:rgba(74,125,255,.5)}
+.detail-share-actions a:focus-visible,.detail-share-actions button:focus-visible{outline:2px solid #e63946;outline-offset:3px}
+@media(max-width:480px){.detail-share-actions>*{flex:1 1 42%}}
