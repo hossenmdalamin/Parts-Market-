@@ -51,7 +51,7 @@ function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");
 function saveCart(){writeStoredValue("pm_cart",cart);renderCart()}
 function showModal(id){$(id).classList.add("show");$("overlay").classList.add("show")}
 function hideModal(id){$(id).classList.remove("show");if(id==="checkoutModal"&&directOrderItems?.length){directOrderItems=null;removeStoredValue("pm_direct_order", "session");appliedCoupon={code:"",discount:0};$("couponCode").value="";$("couponMessage").textContent="";renderCouponSummary()}if(!document.querySelector(".modal.show")&&!$("cartDrawer").classList.contains("open"))$("overlay").classList.remove("show")}
-let cartHistoryEntry=false;
+let cartHistoryEntry=false, categoryHistoryEntry=false;
 function openCart(){
  const drawer=$("cartDrawer");if(drawer.classList.contains("open"))return;
  drawer.classList.add("open");$("overlay").classList.add("show");
@@ -62,7 +62,10 @@ function closeCart(fromPopState=false){
  drawer.classList.remove("open");if(!document.querySelector(".modal.show"))$("overlay").classList.remove("show");
  if(cartHistoryEntry){cartHistoryEntry=false;if(!fromPopState)history.back()}
 }
-window.addEventListener("popstate",()=>{if(cartHistoryEntry){cartHistoryEntry=false;closeCart(true)}});
+window.addEventListener("popstate",event=>{
+ if(cartHistoryEntry&&!event.state?.pmCartDrawer){cartHistoryEntry=false;closeCart(true)}
+ if(categoryHistoryEntry&&!event.state?.pmCategoryDialog){categoryHistoryEntry=false;window.pmCloseCategoryDialogFromHistory?.()}
+});
 
 function fallbackProducts(){return [
 {id:"demo-1",name:"CNC Master Cylinder",price:5000,category:"Brake",stock:5,compatibility:"Universal",description:"Premium CNC brake master cylinder",image:"",demo:true},
@@ -98,10 +101,11 @@ function renderCategories(){
  const grid=$("categoryGrid");if(!grid)return;const roots=categories.filter(c=>!c.parent_name),activePath=activeCategory==="সব"?[]:getCategoryPath(activeCategory);
  const tree=(parent,depth=0,seen=new Set())=>getCategoryChildren(parent).filter(c=>!seen.has(c.name)).map(c=>{const next=new Set(seen);next.add(c.name);const children=getCategoryChildren(c.name),expanded=window.expandedCategory===c.name||activePath.includes(c.name),count=products.filter(p=>getCategoryDescendants(c.name).includes(p.category)).length;return '<div class="pm-category-node"><div class="pm-category-node-row"><button type="button" class="pm-category-expand" data-cat-expand="'+esc(c.name)+'" aria-expanded="'+expanded+'"><span class="pm-category-icon">'+categoryVisual(c.name)+'</span><span class="pm-category-name">'+esc(c.name)+'</span><small>'+count+'</small><span class="pm-category-chevron">'+(children.length?(expanded?'−':'+'):'›')+'</span></button><button type="button" class="pm-category-view" data-category="'+esc(c.name)+'">দেখুন</button></div>'+(expanded&&children.length?'<div class="pm-category-children">'+tree(c.name,depth+1,next)+'</div>':'')+'</div>'}).join("");
  grid.innerHTML='<div class="pm-category-launcher"><button type="button" class="pm-category-open" id="pmCategoryOpen" aria-haspopup="dialog" aria-expanded="false"><span class="pm-category-open-icon">☷</span><span><b>Categories</b><small>ক্যাটাগরি থেকে পণ্য খুঁজুন</small></span><span class="pm-category-open-count">'+categories.length+'</span><span>⌄</span></button><button type="button" class="pm-category-clear" data-category="সব">সব পণ্য</button></div><section class="pm-category-dialog" id="pmCategoryDialog" role="dialog" aria-modal="true" aria-label="Product categories" hidden><header class="pm-category-dialog-head"><button type="button" id="pmCategoryBack" class="pm-category-back" aria-label="পেছনে যান"><span aria-hidden="true">←</span> Back</button><div><b>ক্যাটাগরি ব্রাউজ করুন</b><small>Main Category → Sub-category → Products</small></div></header><div class="pm-category-breadcrumb"><button type="button" data-category="সব">সব পণ্য</button>'+(activePath.length?' / '+activePath.map(esc).join(' / '):'')+'</div><div class="pm-category-tree">'+roots.map(root=>{const children=getCategoryChildren(root.name),expanded=window.expandedCategory===root.name||activePath.includes(root.name),count=products.filter(p=>getCategoryDescendants(root.name).includes(p.category)).length;return '<div class="pm-category-root"><div class="pm-category-node-row"><button type="button" class="pm-category-expand" data-cat-expand="'+esc(root.name)+'" aria-expanded="'+expanded+'"><span class="pm-category-icon">'+categoryVisual(root.name)+'</span><span class="pm-category-name">'+esc(root.name)+'</span><small>'+count+'</small><span class="pm-category-chevron">'+(children.length?(expanded?'−':'+'):'›')+'</span></button><button type="button" class="pm-category-view" data-category="'+esc(root.name)+'">পণ্য দেখুন</button></div>'+(expanded&&children.length?'<div class="pm-category-children">'+tree(root.name,1,new Set([root.name]))+'</div>':'')+'</div>'}).join('')+'</div></section>';
- const setOpen=value=>{
+ const setOpen=(value,fromPopState=false)=>{
   const d=$("pmCategoryDialog"),trigger=$("pmCategoryOpen");if(!d)return;
   window.clearTimeout(window.pmCategoryCloseTimer);
   if(value){
+   if(!categoryHistoryEntry){history.pushState({...history.state,pmCategoryDialog:true},"",window.location.href);categoryHistoryEntry=true}
    d.hidden=false;document.body.classList.add("pm-category-active");trigger?.setAttribute("aria-expanded","true");
    window.requestAnimationFrame(()=>d.classList.add("is-open"));
    $("pmCategoryBack")?.focus();
@@ -109,8 +113,10 @@ function renderCategories(){
    d.classList.remove("is-open");document.body.classList.remove("pm-category-active");trigger?.setAttribute("aria-expanded","false");
    window.pmCategoryCloseTimer=window.setTimeout(()=>{if(!d.classList.contains("is-open"))d.hidden=true;},260);
    trigger?.focus();
+   if(categoryHistoryEntry){categoryHistoryEntry=false;if(!fromPopState)history.back()}
   }
  };
+ window.pmCloseCategoryDialogFromHistory=()=>setOpen(false,true);
  $("pmCategoryOpen").onclick=()=>setOpen(true);$("pmCategoryBack").onclick=()=>setOpen(false);
  $("pmCategoryDialog").onclick=e=>{const x=e.target.closest("[data-cat-expand]");if(x){window.expandedCategory=window.expandedCategory===x.dataset.catExpand?"":x.dataset.catExpand;renderCategories();const d=$("pmCategoryDialog");if(d){d.hidden=false;window.requestAnimationFrame(()=>d.classList.add("is-open"));}document.body.classList.add("pm-category-active");$("pmCategoryOpen")?.setAttribute("aria-expanded","true");return}const y=e.target.closest("[data-category]");if(y){activeCategory=y.dataset.category;setOpen(false);renderCategories();renderProducts();$("products")?.scrollIntoView({behavior:"smooth",block:"start"})}};
  document.onkeydown=e=>{if(e.key==="Escape"&&$("pmCategoryDialog")&&!$("pmCategoryDialog").hidden)setOpen(false)};
@@ -719,7 +725,7 @@ async function saveProduct(e){
  $("productMessage").textContent="সফলভাবে সেভ হয়েছে";f.reset();f.elements.id.value="";$("productForm").hidden=true;await refreshAdmin();await loadProducts();
 }
 async function openAdmin(){
- showModal("adminModal");
+ if(!document.body.classList.contains("admin-route")){window.location.assign("./admin.html");return}
  if(!db){$("adminAuth").innerHTML='<p class="form-message">Supabase সেটআপ করা হয়নি। README অনুসরণ করে config.js তৈরি করুন।</p>';return}
  const {data:{session}}=await db.auth.getSession();currentUser=session?.user||null;await updateAdminView();
 }
@@ -807,3 +813,4 @@ const syncMobileCartCount=()=>{const count=$("mobileCartCount");if(count)count.t
 const originalRenderCart=renderCart;
 renderCart=function(){originalRenderCart();syncMobileCartCount()};
 syncMobileCartCount();
+
