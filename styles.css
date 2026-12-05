@@ -923,3 +923,22 @@ body[data-store-theme="dark"] .pm-mobile-bottom-nav{background:#10141b;border-co
 /* Product detail images retain their source aspect ratio without cropping. */
 .detail-main-image{height:auto;min-height:280px;max-height:72vh;padding:8px}.detail-main-image img{display:block;width:100%;height:auto;max-width:100%;max-height:70vh;object-fit:contain;object-position:center}.detail-thumbs img{object-fit:contain!important}
 @media(max-width:760px){.detail-main-image{height:auto;min-height:220px;max-height:68vh}.detail-main-image img{max-height:66vh}}
+
+
+/* Dedicated Admin Portal page: preserve dashboard functionality without a modal. */
+body.admin-route{min-height:100vh;padding:0!important;background:#090d13}
+body.admin-route>.topline,body.admin-route>.site-header,body.admin-route>.top-contact-strip,body.admin-route>.pm-theme-switcher,body.admin-route>#siteNewsTicker,body.admin-route>main,body.admin-route>.pm-mobile-bottom-nav,body.admin-route>#compareTray,body.admin-route>#compareModal,body.admin-route>footer,body.admin-route>#overlay,body.admin-route>#cartDrawer,body.admin-route>#checkoutModal,body.admin-route>.toast{display:none!important}
+body.admin-route #adminModal.admin-page{display:block;position:relative;inset:auto;top:auto;left:auto;transform:none;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;padding:18px clamp(12px,3vw,38px) 36px;border:0;border-radius:0;background:transparent;box-shadow:none}
+body.admin-route .admin-page-header{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1680px;margin:0 auto 18px;padding:8px 2px 16px;border-bottom:1px solid #293444;color:#dce4ef}
+body.admin-route .admin-page-header a{color:#ff8792;font-size:13px;font-weight:700}
+body.admin-route .admin-page-header strong{font:700 12px Rajdhani,sans-serif;letter-spacing:2px;color:#8e9aab}
+body.admin-route #adminAuth{width:min(100%,480px);margin:8vh auto 0;padding:clamp(20px,4vw,34px);border:1px solid #343e4d;border-radius:18px;background:linear-gradient(145deg,#171e28,#0f151d);box-shadow:0 24px 70px #0007}
+body.admin-route #adminAuth>p{line-height:1.7}
+body.admin-route #adminAuth form label{display:block;margin:14px 0;color:#d5dce6;font-size:13px}
+body.admin-route #adminAuth input{display:block;width:100%;margin-top:6px;padding:12px 13px;border:1px solid #394555;border-radius:9px;background:#0a1018;color:#fff}
+body.admin-route #adminAuth .cf-turnstile{min-height:65px;margin:16px 0;overflow:visible}
+body.admin-route #adminAuth button:disabled{opacity:.6;cursor:wait}
+body.admin-route #adminPanel[hidden]{display:none!important}
+body.admin-route #adminPanel:not([hidden]){display:block!important}
+body.admin-route .dashboard-shell{min-height:calc(100vh - 85px)}
+@media(max-width:650px){body.admin-route #adminModal.admin-page{padding:10px 9px 24px}body.admin-route .admin-page-header{margin-bottom:10px;padding:8px 4px 12px}body.admin-route .admin-page-header strong{font-size:9px;letter-spacing:1px}body.admin-route #adminAuth{margin:7vh auto 0;padding:20px 16px}}
