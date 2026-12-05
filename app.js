@@ -743,28 +743,7 @@ $("cartOpen").onclick=openCart;$("cartClose").onclick=closeCart;$("overlay").onc
 $("checkoutOpen").onclick=()=>{if(!checkoutItems().length){toast("কার্ট খালি");return}showModal("checkoutModal")};
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>hideModal(b.dataset.close));
 $("checkoutForm").onsubmit=checkout;$("applyCoupon").onclick=applyCoupon;$("removeCoupon").onclick=()=>{appliedCoupon={code:"",discount:0};$("couponCode").value="";$("couponMessage").textContent="কুপন সরানো হয়েছে।";renderCouponSummary()};$("checkoutForm").elements.delivery_area.onchange=renderCouponSummary;$("adminOpen")?.addEventListener("click",openAdmin);
-window.pmAdminCaptchaToken="";
-window.pmCaptchaSuccess=token=>{window.pmAdminCaptchaToken=String(token||"");if($("loginMessage"))$("loginMessage").textContent=""};
-window.pmCaptchaExpired=()=>{window.pmAdminCaptchaToken="";if($("loginMessage"))$("loginMessage").textContent="CAPTCHA-এর সময় শেষ হয়েছে। আবার যাচাই করুন।"};
-window.pmCaptchaError=()=>{window.pmAdminCaptchaToken="";if($("loginMessage"))$("loginMessage").textContent="CAPTCHA লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।"};
-$("loginForm").onsubmit=async e=>{
- e.preventDefault();const f=new FormData(e.target),captchaToken=window.pmAdminCaptchaToken||"";
- if(document.body.classList.contains("admin-route")&&!captchaToken){$("loginMessage").textContent="লগইনের আগে CAPTCHA সম্পন্ন করুন।";return}
- const submitButton=e.submitter||e.target.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;
- $("loginMessage").textContent="লগইন হচ্ছে...";
- try{
-  const credentials={email:f.get("email"),password:f.get("password")};
-  if(captchaToken)credentials.options={captchaToken};
-  const {data,error}=await db.auth.signInWithPassword(credentials);
-  if(error){$("loginMessage").textContent=error.message;return}
-  currentUser=data.user;await updateAdminView();await syncBikeSelectorAdminAccess();
- }catch(error){$("loginMessage").textContent=error?.message||"লগইন করা যায়নি। আবার চেষ্টা করুন।"}
- finally{
-  window.pmAdminCaptchaToken="";
-  if(window.turnstile){try{window.turnstile.reset()}catch(error){console.warn("Turnstile reset skipped:",error)}}
-  if(submitButton)submitButton.disabled=false;
- }
-};
+$("loginForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$("loginMessage").textContent="লগইন হচ্ছে...";const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error){$("loginMessage").textContent=error.message;return}currentUser=data.user;await updateAdminView();await syncBikeSelectorAdminAccess()};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;await updateAdminView()};
 $("productForm").onsubmit=saveProduct;$("categoryForm").onsubmit=saveCategory;
 $("resetCategory").onclick=()=>{$("categoryForm").reset();$("categoryForm").elements.old_name.value="";$("categoryMessage").textContent=""};
@@ -834,4 +813,4 @@ const syncMobileCartCount=()=>{const count=$("mobileCartCount");if(count)count.t
 const originalRenderCart=renderCart;
 renderCart=function(){originalRenderCart();syncMobileCartCount()};
 syncMobileCartCount();
-if(document.body.classList.contains("admin-route"))openAdmin();
+
