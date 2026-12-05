@@ -30,7 +30,7 @@ const { chromium } = require("playwright");
     await mobile.waitForFunction(() => {
       const dialog = document.querySelector("#pmCategoryDialog");
       return !!dialog && dialog.hidden && !dialog.classList.contains("is-open");
-    }, { timeout: 10000 });
+    }, null, { timeout: 10000 });
     assert.equal(mobile.url(), storefrontUrl, "browser Back should remain on the storefront URL");
     await catalogue.click();
     await mobile.waitForSelector("#pmCategoryDialog.is-open", { timeout: 10000 });
@@ -38,7 +38,7 @@ const { chromium } = require("playwright");
     await mobile.waitForFunction(() => {
       const dialog = document.querySelector("#pmCategoryDialog");
       return !!dialog && dialog.hidden && !dialog.classList.contains("is-open");
-    }, { timeout: 10000 });
+    }, null, { timeout: 10000 });
     assert.equal(mobile.url(), storefrontUrl, "in-drawer Back should remain on the storefront URL");
     const account = mobile.locator("#mobileAccountOpen");
     assert.ok(await account.isVisible(), "mobile Account tab should be visible at 375px");
