@@ -1,22 +1,6 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "parts-market",
-  "main": "./worker.js",
-  "compatibility_date": "2026-11-20",
-  "assets": {
-    "directory": "./",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
-  },
-  "ratelimits": [
-    {
-      "name": "API_RATE_LIMITER",
-      "namespace_id": "1001",
-      "simple": {
-        "limit": 30,
-        "period": 60
-      }
-    }
-  ],
-  "previews": {}
+  "pages_build_output_dir": "./",
+  "compatibility_date": "2026-11-20"
 }
