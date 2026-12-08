@@ -13,6 +13,9 @@ The live site is a Cloudflare Pages project (parts-market.pages.dev) using the f
 - Facebook URL validation now rejects credentials and non-default ports.
 - Static assets receive security headers through the Pages _headers file.
 - API rate limiting is enforced by middleware when the Pages environment provides an API_RATE_LIMITER binding. Without that binding, this code intentionally does not pretend that rate limiting is active.
+- Checkout RPC hardening validates Bangladesh mobile numbers, limits each phone to one order per minute and five orders per rolling 24 hours, caps each request at 20 line items, and applies an additional 20-per-10-minute IP limit when Supabase exposes Cloudflare `cf-connecting-ip`. Only hashed rate-limit keys are stored.
+- Supabase Edge Functions `Steadfast_integration` and `admin-management` allow the canonical `https://parts-market.pages.dev` origin; additional exact origins must be supplied as a comma-separated `PARTS_MARKET_ALLOWED_ORIGINS` Edge Function secret.
+- CSP is intentionally sent as `Content-Security-Policy-Report-Only` on Pages and Worker responses first. Review browser console reports and test checkout, Supabase, Turnstile, social embeds, and product images before enforcing it.
 
 ## Required Cloudflare Pages configuration
 
@@ -41,6 +44,9 @@ The live database has these intentional SECURITY DEFINER RPCs:
 Supabase's security advisor flags exposed SECURITY DEFINER functions. Do not blindly revoke the public checkout/tracking RPC grants or role-check function grants: doing so breaks the storefront or RLS policy evaluation. Keep every function body narrowly scoped, use an empty search_path, and re-review its input validation and output fields when changing it.
 
 ## Required Supabase Dashboard configuration
+
+Apply `supabase/migrations/20261209120000_checkout_abuse_protection.sql` to the connected Supabase project before relying on checkout rate limits. Deploy both updated Edge Functions after setting `PARTS_MARKET_ALLOWED_ORIGINS` if the site uses any additional custom domain. Do not add wildcard origins.
+
 
 The live Supabase Security Advisor currently reports:
 - Leaked password protection is disabled. Supabase documents this as a Pro Plan and above feature; if this project remains on Free, do not upgrade only for this setting. Use long unique admin passwords, Main Admin MFA, CAPTCHA and Auth rate limits instead.
