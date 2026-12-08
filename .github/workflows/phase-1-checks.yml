@@ -18,6 +18,9 @@ on:
       - "_headers"
       - "SECURITY.md"
       - "phase-1-security-hardening.sql"
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "tests/checkout-contract-check.cjs"
       - "tests/phase-1-static-check.cjs"
       - ".github/workflows/phase-1-checks.yml"
   pull_request:
@@ -35,6 +38,9 @@ on:
       - "_headers"
       - "SECURITY.md"
       - "phase-1-security-hardening.sql"
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "tests/checkout-contract-check.cjs"
       - "tests/phase-1-static-check.cjs"
       - ".github/workflows/phase-1-checks.yml"
 
@@ -67,6 +73,8 @@ jobs:
           node --input-type=module --check < functions/api/[[path]].js
           node --input-type=module --check < functions/api/resolve-facebook.js
           node --input-type=module --check < functions/api/resolve-tiktok.js
+      - name: Run checkout RPC and abuse-protection contract checks
+        run: node tests/checkout-contract-check.cjs
       - name: Run Phase 1 security and storage regression checks
         run: node tests/phase-1-static-check.cjs
       - name: Run SEO, product sharing, performance and backup contract checks
