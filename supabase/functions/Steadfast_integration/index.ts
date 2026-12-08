@@ -5,11 +5,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   const allowedOrigins = new Set([
-  "https://parts-market.pages.dev",
-  ...(Deno.env.get("PARTS_MARKET_ALLOWED_ORIGINS") || "")
-  .split(",")
-  .map((value) => value.trim())
-  .filter(Boolean),
+    "https://parts-market.pages.dev",
+      ...(Deno.env.get("PARTS_MARKET_ALLOWED_ORIGINS") || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
   ]);
   if (origin && !allowedOrigins.has(origin)) {
     return new Response("Origin not allowed", { status: 403 });
@@ -18,17 +18,18 @@ Deno.serve(async (req) => {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
-    ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+      ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
   };
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const respond = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  const respond = (data: unknown, status = 200) => {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  };
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -56,10 +57,10 @@ Deno.serve(async (req) => {
 
 
     const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", authData.user.id)
-    .maybeSingle();
+      .from("profiles")
+      .select("role")
+      .eq("id", authData.user.id)
+      .maybeSingle();
     if (profileError || !["admin", "main_admin"].includes(profile?.role ?? "")) {
       return respond({ error: "Admin access required" }, 403);
     }
@@ -71,10 +72,10 @@ Deno.serve(async (req) => {
     if (!requiredPermission) return respond({ error: "Unknown action" }, 400);
     if (profile.role !== "main_admin") {
       const { data: access, error: accessError } = await supabase
-      .from("admin_permissions")
-      .select("permissions,is_active")
-      .eq("user_id", authData.user.id)
-      .maybeSingle();
+        .from("admin_permissions")
+        .select("permissions,is_active")
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
       if (accessError || access?.is_active !== true || access?.permissions?.[requiredPermission] !== true) {
         return respond({ error: "এই Steadfast কাজের অনুমতি নেই।" }, 403);
       }
@@ -89,10 +90,10 @@ Deno.serve(async (req) => {
     }
 
     const { data: order, error: orderError } = await supabase
-    .from("orders")
-    .select("*")
-    .eq("id", order_id)
-    .single();
+      .from("orders")
+      .select("*")
+      .eq("id", order_id)
+      .single();
 
     if (orderError || !order) {
       return respond({ error: "Order not found" }, 404);
@@ -125,9 +126,9 @@ Deno.serve(async (req) => {
       }
 
       const { data: items, error: itemsError } = await supabase
-      .from("order_items")
-      .select("product_name, quantity")
-      .eq("order_id", order_id);
+        .from("order_items")
+        .select("product_name, quantity")
+        .eq("order_id", order_id);
 
       if (itemsError) {
         return respond({ error: itemsError.message }, 500);
@@ -144,9 +145,9 @@ Deno.serve(async (req) => {
         ),
         note: String(order.note || "").slice(0, 250),
         item_description: (items || [])
-        .map((x) => `${x.product_name} x ${x.quantity}`)
-        .join(", ")
-        .slice(0, 250),
+          .map((x) => `${x.product_name} x ${x.quantity}`)
+          .join(", ")
+          .slice(0, 250),
         delivery_type: 0,
       };
 
@@ -173,14 +174,14 @@ Deno.serve(async (req) => {
       const c = result.consignment;
 
       const { error: saveError } = await supabase
-      .from("orders")
-      .update({
+        .from("orders")
+        .update({
         courier_name: "Steadfast",
         consignment_id: String(c.consignment_id),
         tracking_code: c.tracking_code || null,
         courier_status: c.status || "in_review",
       })
-      .eq("id", order_id);
+        .eq("id", order_id);
 
       if (saveError) {
         return respond({
@@ -215,9 +216,9 @@ Deno.serve(async (req) => {
       }
 
       const { error: saveError } = await supabase
-      .from("orders")
-      .update({ courier_status: result.delivery_status })
-      .eq("id", order_id);
+        .from("orders")
+        .update({ courier_status: result.delivery_status })
+        .eq("id", order_id);
 
       if (saveError) {
         return respond({ error: saveError.message }, 500);
