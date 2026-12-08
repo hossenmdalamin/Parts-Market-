@@ -84,7 +84,23 @@ assert.match(migration, /to_regprocedure\(function_signature\)/);
 const config = fs.readFileSync("config.js", "utf8");
 assert.equal(/SUPABASE_SERVICE_ROLE_KEY\s*[:=]/i.test(config), false, "service role secrets must never be shipped to the browser");
 
-console.log("Phase 1 static security and storage checks passed.");
+
+for (const file of ["_headers", "functions/_middleware.js", "worker.js"]) {
+  const source = fs.readFileSync(file, "utf8");
+  assert.ok(source.toLowerCase().includes("content-security-policy-report-only"),
+    file + " must stage CSP in report-only mode");
+  assert.ok(!source.includes("Content-Security-Policy:"),
+    file + " must not enforce CSP before report-only monitoring");
+}
+for (const file of ["supabase/functions/Steadfast_integration/index.ts", "supabase/functions/admin-management/index.ts"]) {
+  const source = fs.readFileSync(file, "utf8");
+  assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'),
+    file + " must not allow every origin");
+  assert.ok(source.includes("https://parts-market.pages.dev"),
+    file + " must allow the canonical Parts Market origin");
+}
+
+console.log("Phase 1 static security, CSP staging, CORS and storage checks passed.");
 
 
 const middleware = fs.readFileSync("functions/_middleware.js", "utf8");
