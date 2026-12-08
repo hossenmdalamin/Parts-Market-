@@ -54,7 +54,6 @@ assert.match(checkoutSql, /INSERT INTO public\.orders[\s\S]*?INSERT INTO public\
 
 assert.ok(app.includes("!/^01[3-9]\\d{8}$/.test(customer.phone)"), "checkout must validate Bangladesh mobile numbers");
 assert.ok(hardeningSql.includes("coalesce(p_phone, '') !~ '^01[3-9][0-9]{8}"), "database RPC must independently validate Bangladesh mobile numbers");
-"), "database RPC must independently validate Bangladesh mobile numbers");
 assert.ok(hardeningSql.includes("consume_checkout_rate_limit('phone:' || p_phone, 1, 60)"), "database RPC must rate-limit repeat orders by phone");
 assert.ok(hardeningSql.includes("phone_orders_24h >= 5"), "database RPC must cap orders per phone over 24 hours");
 assert.ok(hardeningSql.includes("consume_checkout_rate_limit('ip:' || client_ip, 20, 600)"), "database RPC should rate-limit by trusted client IP when available");
