@@ -93,12 +93,15 @@ DECLARE
   phone_orders_24h integer := 0;
 BEGIN
   IF length(trim(coalesce(p_customer_name, ''))) < 2
-     OR coalesce(p_phone, '') !~ '^01[3-9][0-9]{8}
+     OR length(coalesce(p_phone, '')) <> 11
+     OR coalesce(p_phone, '') !~ '^01[3-9][0-9]{8}'
      OR length(trim(coalesce(p_address, ''))) < 8
-     OR jsonb_typeof(p_items) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_items) = 0
-     OR jsonb_array_length(p_items) > 20 THEN
+     OR jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Please provide valid customer, Bangladesh mobile number, address, and order details';
+  END IF;
+
+  IF jsonb_array_length(p_items) = 0 OR jsonb_array_length(p_items) > 20 THEN
+    RAISE EXCEPTION 'An order must contain between 1 and 20 line items';
   END IF;
 
   IF coalesce(p_payment_last3, '') !~ '^[0-9]{3}$' THEN
