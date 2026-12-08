@@ -3,6 +3,7 @@ const fs = require("node:fs");
 
 const app = fs.readFileSync("app.js", "utf8");
 const checkoutSql = fs.readFileSync("supabase/coupon-management.sql", "utf8");
+const hardeningSql = fs.readFileSync("supabase/migrations/20261209120000_checkout_abuse_protection.sql", "utf8");
 
 assert.match(app, /db\.rpc\(["']get_coupon_discount["'],\s*\{\s*p_coupon_code:/,
   "checkout must validate coupons through the named coupon RPC");
@@ -50,4 +51,12 @@ assert.match(checkoutSql, /UPDATE public\.coupons[\s\S]*?used_count = used_count
 assert.match(checkoutSql, /INSERT INTO public\.orders[\s\S]*?INSERT INTO public\.order_items/,
   "SQL must persist the order and its line items");
 
-console.log("Checkout RPC contract checks passed. No live order or stock was changed.");
+
+assert.ok(app.includes("!/^01[3-9]\\d{8}$/.test(customer.phone)"), "checkout must validate Bangladesh mobile numbers");
+assert.ok(hardeningSql.includes("coalesce(p_phone, '') !~ '^01[3-9][0-9]{8}
+"), "database RPC must independently validate Bangladesh mobile numbers");
+assert.ok(hardeningSql.includes("consume_checkout_rate_limit('phone:' || p_phone, 1, 60)"), "database RPC must rate-limit repeat orders by phone");
+assert.ok(hardeningSql.includes("phone_orders_24h >= 5"), "database RPC must cap orders per phone over 24 hours");
+assert.ok(hardeningSql.includes("consume_checkout_rate_limit('ip:' || client_ip, 20, 600)"), "database RPC should rate-limit by trusted client IP when available");
+
+console.log("Checkout RPC contract and abuse-protection checks passed. No live order or stock was changed.");
