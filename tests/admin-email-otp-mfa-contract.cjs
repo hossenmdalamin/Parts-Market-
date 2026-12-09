@@ -10,6 +10,8 @@ assert.match(html, /id="pmMfaEmail"/);
 assert.match(html, /id="pmMfaPhone"[^>]*disabled/);
 assert.match(admin, /db\.functions\.invoke\('admin-email-mfa'/);
 assert.match(admin, /claims\.pm_email_mfa===true/);
+assert.match(admin, /pm_email_mfa_until/);
+assert.match(migration, /pm_email_mfa_until/);
 assert.match(migration, /custom_access_token_hook/);
 assert.match(migration, /verified_until > now\(\)/);
 assert.match(migration, /attempts >= 5/);
