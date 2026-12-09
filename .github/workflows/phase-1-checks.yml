@@ -30,6 +30,9 @@ on:
     branches: [main]
     paths:
       - "app.js"
+      - "admin.js"
+      - "admin.html"
+      - "admin.css"
       - "index.html"
       - "product.html"
       - "product.js"
