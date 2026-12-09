@@ -1,4 +1,4 @@
-name: Phase 1 Security and Reliability Checks
+name: Phase 1 Security and Reliability Checks # Includes admin email OTP MFA contracts
 
 on:
   push:
