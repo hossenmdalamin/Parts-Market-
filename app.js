@@ -486,7 +486,7 @@ async function checkout(e) {
     deliveryArea: f.get("delivery_area")
   };
 
-  if (!/^[0-9]{11}$/.test(customer.phone)) {
+  if (!/^01[3-9]\d{8}$/.test(customer.phone)) {
     $("checkoutMessage").textContent = "সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন।";
     e.target.elements.phone.focus();
     return;

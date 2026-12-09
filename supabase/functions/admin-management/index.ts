@@ -1,10 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+function allowedOrigin(request: Request): string | null {
+  const origin = request.headers.get("Origin");
+  if (!origin) return null;
+  const configured = (Deno.env.get("PARTS_MARKET_ALLOWED_ORIGINS") || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const allowed = new Set(["https://parts-market.pages.dev", ...configured]);
+  return allowed.has(origin) ? origin : "";
+}
 const permissionKeys = [
   "dashboard.view","products.view","products.create","products.edit","products.delete",
   "categories.manage","orders.view","orders.update","orders.delete","customers.view",
@@ -18,9 +23,6 @@ const permissionKeys = [
 const defaults = Object.fromEntries(permissionKeys.map((key) => [key,
   ["dashboard.view","products.view","orders.view","customers.view"].includes(key)
 ]));
-const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { ...cors, "Content-Type": "application/json" },
-});
 
 // Auth.getUser(token) verifies the JWT with Supabase. Only after that verification,
 // read the signed AAL claim to enforce the caller's MFA assurance level.
@@ -61,6 +63,17 @@ async function findAuthUserByEmail(admin: any, email: string): Promise<any | nul
 }
 
 Deno.serve(async (req) => {
+  const origin = allowedOrigin(req);
+  if (origin === "") return new Response("Origin not allowed", { status: 403 });
+  const cors: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+    ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+  };
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, "Content-Type": "application/json" },
+  });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   try {
