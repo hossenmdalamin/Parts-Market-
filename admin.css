@@ -182,3 +182,5 @@
 #pmMfaCodeWrap{display:grid;gap:7px}
 #pmMfaCodeWrap[hidden],#pmMfaChoices[hidden],#pmMfaVerify[hidden]{display:none!important}
 #pmMfaCodeLabel{font-size:13px;color:#dce3ed}
+
+#loginScreen.mfa-pending .login-card>label,#loginScreen.mfa-pending #pmTurnstile,#loginScreen.mfa-pending .login-card>button.primary{display:none}
