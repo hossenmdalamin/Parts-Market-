@@ -38,6 +38,19 @@ function getVerifiedAal(token: string): string | null {
   }
 }
 
+
+function getVerifiedEmailMfa(token: string): boolean {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return false;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+    return claims.pm_email_mfa === true && Number(claims.pm_email_mfa_until) > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
 async function listAllAuthUsers(admin: any): Promise<any[]> {
   const users: any[] = [];
   const perPage = 1000;
@@ -90,7 +103,7 @@ Deno.serve(async (req) => {
     // getUser(token) above has already validated this JWT with Supabase Auth.
     // The service-role client has no caller session, so MFA must be checked
     // from the verified caller JWT's aal claim rather than the admin client's MFA API.
-    if (getVerifiedAal(token) !== "aal2") return reply({ error: "Main Admin MFA verification (AAL2) is required.", code: "MFA_AAL2_REQUIRED" }, 403);
+    if (getVerifiedAal(token) !== "aal2" && !getVerifiedEmailMfa(token)) return reply({ error: "Main Admin MFA verification is required.", code: "MFA_AAL2_REQUIRED" }, 403);
     const actorId = authData.user.id;
     const { data: actor, error: actorError } = await admin.from("profiles").select("role").eq("id", actorId).single();
     if (actorError || actor?.role !== "main_admin") return reply({ error: "Main Admin access required." }, 403);
