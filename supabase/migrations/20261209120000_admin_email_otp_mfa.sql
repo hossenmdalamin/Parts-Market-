@@ -108,19 +108,19 @@ declare
   claims jsonb := coalesce(event -> 'claims', '{}'::jsonb);
   v_user_id uuid := (event ->> 'user_id')::uuid;
   v_session_id uuid := nullif(claims ->> 'session_id', '')::uuid;
-  v_email_mfa boolean := false;
+  v_verified_until timestamptz;
 begin
   if v_session_id is not null then
-    select exists (
-      select 1
-      from public.admin_email_mfa_challenges c
-      where c.user_id = v_user_id
-        and c.session_id = v_session_id
-        and c.verified_until > now()
-    ) into v_email_mfa;
+    select max(c.verified_until)
+      into v_verified_until
+    from public.admin_email_mfa_challenges c
+    where c.user_id = v_user_id
+      and c.session_id = v_session_id
+      and c.verified_until > now();
   end if;
 
-  claims := jsonb_set(claims, '{pm_email_mfa}', to_jsonb(v_email_mfa), true);
+  claims := jsonb_set(claims, '{pm_email_mfa}', to_jsonb(v_verified_until is not null and v_verified_until > now()), true);
+  claims := jsonb_set(claims, '{pm_email_mfa_until}', to_jsonb(coalesce(extract(epoch from v_verified_until)::bigint, 0)), true);
   return jsonb_set(event, '{claims}', claims, true);
 end;
 $$;
@@ -140,7 +140,7 @@ as $function$
   select case
     when auth.uid() is null then false
     when coalesce(auth.jwt()->>'aal','aal1') <> 'aal2'
-      and coalesce((auth.jwt()->>'pm_email_mfa')::boolean, false) is not true then false
+      and (coalesce((auth.jwt()->>'pm_email_mfa')::boolean, false) and coalesce(nullif(auth.jwt()->>'pm_email_mfa_until','')::bigint,0) > extract(epoch from now())::bigint) is not true then false
     when exists (
       select 1 from public.profiles p
       where p.id = auth.uid() and p.role = 'main_admin'
@@ -164,7 +164,7 @@ using (
   public.is_main_admin()
   and (
     (select auth.jwt()->>'aal') = 'aal2'
-    or coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false)
+    or (coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false) and coalesce(nullif(((select auth.jwt())->>'pm_email_mfa_until'),'')::bigint,0) > extract(epoch from now())::bigint)
   )
 );
 
@@ -174,7 +174,7 @@ on public.admin_permissions for select to authenticated
 using (
   (
     (select auth.jwt()->>'aal') = 'aal2'
-    or coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false)
+    or (coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false) and coalesce(nullif(((select auth.jwt())->>'pm_email_mfa_until'),'')::bigint,0) > extract(epoch from now())::bigint)
   )
   and (user_id = (select auth.uid()) or public.is_main_admin())
 );
@@ -186,7 +186,7 @@ with check (
   public.is_main_admin()
   and (
     (select auth.jwt()->>'aal') = 'aal2'
-    or coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false)
+    or (coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false) and coalesce(nullif(((select auth.jwt())->>'pm_email_mfa_until'),'')::bigint,0) > extract(epoch from now())::bigint)
   )
 );
 
@@ -197,13 +197,13 @@ using (
   public.is_main_admin()
   and (
     (select auth.jwt()->>'aal') = 'aal2'
-    or coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false)
+    or (coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false) and coalesce(nullif(((select auth.jwt())->>'pm_email_mfa_until'),'')::bigint,0) > extract(epoch from now())::bigint)
   )
 )
 with check (
   public.is_main_admin()
   and (
     (select auth.jwt()->>'aal') = 'aal2'
-    or coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false)
+    or (coalesce(((select auth.jwt())->>'pm_email_mfa')::boolean, false) and coalesce(nullif(((select auth.jwt())->>'pm_email_mfa_until'),'')::bigint,0) > extract(epoch from now())::bigint)
   )
 );
