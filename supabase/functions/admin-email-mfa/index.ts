@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@^9";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -60,9 +61,13 @@ Deno.serve(async (req) => {
     if (!pepper || pepper.length < 32) return reply({ error: "Email OTP server secret is not configured." }, 500);
 
     if (action === "send") {
-      const resendKey = Deno.env.get("RESEND_API_KEY");
-      const from = Deno.env.get("EMAIL_FROM");
-      if (!resendKey || !from) return reply({ error: "Email sender is not configured. Set RESEND_API_KEY and EMAIL_FROM." }, 503);
+      const smtpUser = Deno.env.get("GMAIL_SMTP_USER")?.trim();
+      // Google displays App Passwords with spaces; remove them for SMTP authentication.
+      const smtpPassword = Deno.env.get("GMAIL_SMTP_APP_PASSWORD")?.replace(/\s+/g, "");
+      if (!smtpUser || !smtpPassword) {
+        return reply({ error: "Gmail SMTP configuration is missing. Set GMAIL_SMTP_USER and GMAIL_SMTP_APP_PASSWORD in Supabase Secrets." }, 503);
+      }
+
       const code = makeCode();
       const codeHash = await hashCode(authData.user.id, sessionId, code, pepper);
       const { data: allowed, error: issueError } = await admin.rpc("issue_admin_email_otp", {
@@ -71,22 +76,37 @@ Deno.serve(async (req) => {
       if (issueError) throw issueError;
       if (allowed !== true) return reply({ error: "নতুন OTP পাঠানোর আগে ৬০ সেকেন্ড অপেক্ষা করুন।" }, 429);
 
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from,
-          to: [authData.user.email],
+      const transporter = nodemailer.createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: { user: smtpUser, pass: smtpPassword },
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
+      });
+
+      try {
+        await transporter.sendMail({
+          from: { name: "Parts Market Admin", address: smtpUser },
+          to: authData.user.email,
           subject: "Parts Market Admin Verification Code",
           text: `আপনার Parts Market Admin OTP: ${code}\nএই কোড ৫ মিনিটের মধ্যে ব্যবহার করুন। কাউকে কোডটি দেবেন না।`,
           html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#17202b"><h2>Parts Market Admin Verification</h2><p>আপনার লগইন যাচাইয়ের কোড:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f2f4f7;border-radius:10px;text-align:center">${code}</div><p>কোডটি ৫ মিনিটের মধ্যে ব্যবহার করুন। কাউকে এই কোড দেবেন না।</p></div>`,
-        }),
-      });
-      if (!response.ok) {
-        const detail = await response.text();
-        console.error("Resend delivery failed", response.status, detail);
-        return reply({ error: "ইমেইল পাঠানো যায়নি। Email sender configuration পরীক্ষা করুন।" }, 502);
+        });
+      } catch (error) {
+        const smtpError = error && typeof error === "object"
+          ? error as { code?: unknown; responseCode?: unknown }
+          : {};
+        console.error("Gmail SMTP delivery failed", {
+          code: typeof smtpError.code === "string" ? smtpError.code : "UNKNOWN",
+          responseCode: typeof smtpError.responseCode === "number" ? smtpError.responseCode : null,
+        });
+        return reply({ error: "ইমেইল পাঠানো যায়নি। Gmail SMTP সেটআপ ও App Password পরীক্ষা করুন।" }, 502);
+      } finally {
+        transporter.close();
       }
+
       return reply({ success: true, expires_in_seconds: 300 });
     }
 
