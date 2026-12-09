@@ -75,61 +75,97 @@ async function loadAdminTabOrder(){
  if(isMainAdmin)enableAdminTabReorder();
 }
 
-function showMfaPanel({enrolling=false,qr="",secret=""}={}){
- $('loginScreen').hidden=false;$('app').hidden=true;
- $('pmMfaPanel').hidden=false;
- $('pmMfaTitle').textContent=enrolling?'Authenticator App সেটআপ':'দুই-ধাপ যাচাই';
- $('pmMfaHelp').textContent=enrolling?'QR কোডটি Authenticator App দিয়ে স্ক্যান করুন। এরপর অ্যাপের ৬ সংখ্যার কোড দিন।':'আপনার Authenticator App থেকে বর্তমান ৬ সংখ্যার কোড দিন।';
- $('pmMfaQr').hidden=!qr;$('pmMfaQr').src=qr?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr):'';
- $('pmMfaSecret').hidden=!secret;$('pmMfaSecret').textContent=secret?'ম্যানুয়াল সেটআপ কী: '+secret:'';
- $('pmMfaCode').value='';msg('loginMsg','');
+function decodeAdminJwt(token=''){
+ try{const part=String(token).split('.')[1];if(!part)return {};const raw=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(raw.padEnd(Math.ceil(raw.length/4)*4,'=')))}catch{return {}}
+}
+function showMfaPanel({mode='choose',enrolling=false,qr='',secret=''}={}){
+ $('loginScreen').hidden=false;$('app').hidden=true;$('pmMfaPanel').hidden=false;
+ $('pmMfaChoices').hidden=mode!=='choose';$('pmMfaCodeWrap').hidden=mode==='choose';
+ $('pmMfaVerify').hidden=mode==='choose';$('pmMfaQr').hidden=!(mode==='totp'&&qr);
+ $('pmMfaSecret').hidden=!(mode==='totp'&&secret);
+ $('pmMfaQr').src=qr?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr):'';
+ $('pmMfaSecret').textContent=secret?'ম্যানুয়াল সেটআপ কী: '+secret:'';
+ $('pmMfaTitle').textContent=mode==='choose'?'Verification পদ্ধতি বেছে নিন':mode==='email'?'Gmail OTP যাচাই':enrolling?'Authenticator App সেটআপ':'Authenticator App যাচাই';
+ $('pmMfaHelp').textContent=mode==='choose'?'লগইন সম্পন্ন করতে নিচের যেকোনো একটি দ্বিতীয় ধাপ বেছে নিন।':mode==='email'?'আপনার অ্যাডমিন ইমেইলে পাঠানো ৬ সংখ্যার কোড লিখুন।':enrolling?'QR কোডটি Authenticator App দিয়ে স্ক্যান করুন। এরপর অ্যাপের ৬ সংখ্যার কোড দিন।':'আপনার Authenticator App থেকে বর্তমান ৬ সংখ্যার কোড দিন।';
+ $('pmMfaCodeLabel').textContent=mode==='email'?'Gmail-এ পাওয়া ৬ সংখ্যার OTP':'৬ সংখ্যার Authenticator কোড';
+ $('pmMfaCode').value='';$('pmMfaCode').inputMode='numeric';$('pmMfaCode').maxLength=6;$('pmMfaCode').pattern='[0-9]{6}';
+ $('pmMfaVerify').textContent=mode==='email'?'Gmail OTP যাচাই করুন':'Authenticator কোড যাচাই করুন';
+ msg('loginMsg','');
 }
 async function ensureAdminMfa(){
+ const sessionResult=await db.auth.getSession();
+ const claims=decodeAdminJwt(sessionResult.data?.session?.access_token||'');
+ if(claims.pm_email_mfa===true)return true;
+ const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(!assurance.error&&assurance.data?.currentLevel==='aal2')return true;
  const listed=await db.auth.mfa.listFactors();
  if(listed.error){msg('loginMsg','MFA যাচাই করা যায়নি: '+listed.error.message);return false}
- const allFactors=(listed.data?.all||[]).filter(x=>x.factor_type==='totp');
- const factors=allFactors.filter(x=>x.status==='verified');
- let enrolling=false,qr="",secret="";
- if(factors.length){
-  const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(assurance.error){msg('loginMsg','MFA স্তর যাচাই করা যায়নি: '+assurance.error.message);return false}
-  if(assurance.data?.currentLevel==='aal2')return true;
-  pmMfaFactorId=factors[0].id;
- }else{
-  for(const pending of allFactors.filter(x=>x.status!=='verified')){
-   const removed=await db.auth.mfa.unenroll({factorId:pending.id});
-   if(removed.error){msg('loginMsg','অসম্পূর্ণ MFA সেটআপ পরিষ্কার করা যায়নি: '+removed.error.message);return false}
-  }
-  const enrolled=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'Parts Market Admin Authenticator'});
-  if(enrolled.error){msg('loginMsg','MFA সেটআপ শুরু করা যায়নি: '+enrolled.error.message);return false}
-  pmMfaFactorId=enrolled.data.id;qr=enrolled.data.totp?.qr_code||'';secret=enrolled.data.totp?.secret||'';enrolling=true;
- }
- // Challenge is created only when the user submits the current TOTP code.
- // This minimizes the time between challenge and verification, avoiding IP changes
- // during QR scanning / waiting for the next authenticator code.
- pmMfaChallengeId='';
- showMfaPanel({enrolling,qr,secret});
+ const factors=(listed.data?.totp||[]).filter(x=>x.status==='verified');
+ pmMfaFactorId=factors[0]?.id||'';
+ showMfaPanel({mode:'choose'});
  return false;
+}
+async function beginAuthenticatorMfa(){
+ $('pmMfaAuthenticator').disabled=true;msg('loginMsg','Authenticator যাচাইয়ের প্রস্তুতি চলছে...');
+ try{
+  const listed=await db.auth.mfa.listFactors();if(listed.error)throw listed.error;
+  const all=(listed.data?.totp||[]),verified=all.filter(x=>x.status==='verified');
+  let qr='',secret='',enrolling=false;
+  if(verified.length){pmMfaFactorId=verified[0].id}
+  else{
+   for(const pending of all.filter(x=>x.status!=='verified')){const removed=await db.auth.mfa.unenroll({factorId:pending.id});if(removed.error)throw removed.error}
+   const enrolled=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'Parts Market Admin Authenticator'});
+   if(enrolled.error)throw enrolled.error;
+   pmMfaFactorId=enrolled.data.id;qr=enrolled.data.totp?.qr_code||'';secret=enrolled.data.totp?.secret||'';enrolling=true;
+  }
+  pmMfaMode='totp';showMfaPanel({mode:'totp',enrolling,qr,secret});
+ }catch(error){msg('loginMsg','Authenticator প্রস্তুত করা যায়নি: '+(error.message||String(error)))}
+ finally{$('pmMfaAuthenticator').disabled=false}
+}
+async function beginEmailMfa(){
+ $('pmMfaEmail').disabled=true;msg('loginMsg','আপনার Gmail-এ OTP পাঠানো হচ্ছে...');
+ try{
+  const {data,error}=await db.functions.invoke('admin-email-mfa',{body:{action:'send'}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'OTP পাঠানো যায়নি।');
+  pmMfaMode='email';showMfaPanel({mode:'email'});
+  msg('loginMsg','OTP পাঠানো হয়েছে। ৫ মিনিটের মধ্যে কোডটি লিখুন।');
+ }catch(error){msg('loginMsg','Gmail OTP পাঠানো যায়নি: '+(error.message||String(error)))}
+ finally{$('pmMfaEmail').disabled=false}
+}
+async function verifyEmailMfa(){
+ const code=$('pmMfaCode').value.trim();
+ if(!/^[0-9]{6}$/.test(code)){msg('loginMsg','৬ সংখ্যার সঠিক OTP লিখুন।');return}
+ $('pmMfaVerify').disabled=true;msg('loginMsg','Gmail OTP যাচাই হচ্ছে...');
+ try{
+  const {data,error}=await db.functions.invoke('admin-email-mfa',{body:{action:'verify',code}});
+  if(error)throw error;if(!data?.success)throw new Error(data?.error||'OTP সঠিক নয়।');
+  const refreshed=await db.auth.refreshSession();if(refreshed.error)throw refreshed.error;
+  const claims=decodeAdminJwt(refreshed.data?.session?.access_token||'');
+  if(claims.pm_email_mfa!==true)throw new Error('Email MFA Auth Hook সক্রিয় হয়নি। Supabase Dashboard-এ Custom Access Token Hook সেটআপ করুন।');
+  $('pmMfaPanel').hidden=true;pmMfaFactorId='';pmMfaChallengeId='';await authView(pmMfaRecordLogin);
+ }catch(error){msg('loginMsg','Gmail OTP যাচাই হয়নি: '+(error.message||String(error)))}
+ finally{$('pmMfaVerify').disabled=false}
 }
 async function verifyAdminMfa(){
  const code=$('pmMfaCode').value.trim();
  if(!/^[0-9]{6}$/.test(code)){msg('loginMsg','৬ সংখ্যার সঠিক কোড লিখুন।');return}
- $('pmMfaVerify').disabled=true;msg('loginMsg','MFA কোড যাচাই হচ্ছে...');
+ $('pmMfaVerify').disabled=true;msg('loginMsg','Authenticator কোড যাচাই হচ্ছে...');
  try{
-  // Create a fresh challenge immediately before verification so the two
-  // requests are less likely to be affected by mobile-network IP rotation.
   const challenge=await db.auth.mfa.challenge({factorId:pmMfaFactorId});
-  if(challenge.error){msg('loginMsg','নতুন MFA Challenge তৈরি হয়নি: '+challenge.error.message);return}
-  pmMfaChallengeId=challenge.data.id;
+  if(challenge.error)throw challenge.error;pmMfaChallengeId=challenge.data.id;
   const verified=await db.auth.mfa.verify({factorId:pmMfaFactorId,challengeId:pmMfaChallengeId,code});
-  if(verified.error){pmMfaChallengeId='';msg('loginMsg','কোড যাচাই হয়নি: '+verified.error.message+'। আবার চেষ্টা করুন।');return}
-  $('pmMfaPanel').hidden=true;pmMfaFactorId='';pmMfaChallengeId='';
-  await authView(pmMfaRecordLogin);
- }catch(error){msg('loginMsg','MFA যাচাইয়ে সমস্যা: '+(error.message||String(error)))}
+  if(verified.error)throw verified.error;
+  $('pmMfaPanel').hidden=true;pmMfaFactorId='';pmMfaChallengeId='';await authView(pmMfaRecordLogin);
+ }catch(error){pmMfaChallengeId='';msg('loginMsg','Authenticator কোড যাচাই হয়নি: '+(error.message||String(error))+'। আবার চেষ্টা করুন।')}
  finally{$('pmMfaVerify').disabled=false}
 }
-$('pmMfaVerify').onclick=verifyAdminMfa;
-$('pmMfaCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();verifyAdminMfa()}});
+let pmMfaMode='choose';
+$('pmMfaAuthenticator').onclick=beginAuthenticatorMfa;
+$('pmMfaEmail').onclick=beginEmailMfa;
+$('pmMfaVerify').onclick=()=>pmMfaMode==='email'?verifyEmailMfa():verifyAdminMfa();
+$('pmMfaCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pmMfaMode==='email'?verifyEmailMfa():verifyAdminMfa()}});
+
 $('pmMfaCancel').onclick=async()=>{await db.auth.signOut();user=null;pmMfaFactorId='';pmMfaChallengeId='';$('pmMfaPanel').hidden=true;$('loginScreen').hidden=false;$('app').hidden=true;msg('loginMsg','নিরাপত্তার জন্য লগআউট করা হয়েছে।')};
 async function authView(recordLogin=false){if(!user){$('loginScreen').hidden=false;$('app').hidden=true;return}try{const {data,error}=await db.from('profiles').select('role').eq('id',user.id).single();if(error){msg('loginMsg','প্রোফাইল যাচাই করা যায়নি: '+error.message);await db.auth.signOut();user=null;$('loginScreen').hidden=false;$('app').hidden=true;return}if(!['admin','main_admin'].includes(data?.role)){msg('loginMsg','লগইন হয়েছে, কিন্তু এই অ্যাকাউন্টটি Admin হিসেবে অনুমোদিত নয়।');await db.auth.signOut();user=null;$('loginScreen').hidden=false;$('app').hidden=true;return}if(!(await ensureAdminMfa()))return;isMainAdmin=data.role==='main_admin';window.pmIsMainAdmin=isMainAdmin;await loadAdminTabOrder();$('loginHistoryNav').hidden=!isMainAdmin;$('activityLogNav').hidden=!isMainAdmin;if(window.pmAdminManagement){const access=await window.pmAdminManagement.init(isMainAdmin,user.id);if(access===false)return;}$('loginScreen').hidden=true;$('app').hidden=false;$('adminEmail').textContent=user.email;$('settingsEmail').textContent=user.email;if(recordLogin){const audit=await db.rpc('record_admin_login');if(audit.error)toast('Login History সংরক্ষণ হয়নি। Supabase-এ admin-login-history-migration.sql চালানো হয়েছে কি না দেখুন।')}page('dashboard');await refresh();await loadStoreSettings();const directEditId=new URLSearchParams(location.search).get('edit');if(directEditId){const target=products.find(x=>String(x.id)===String(directEditId));if(target){editProduct(directEditId);toast('নির্বাচিত প্রোডাক্ট সরাসরি এডিট করুন')}else toast('প্রোডাক্টটি পাওয়া যায়নি বা অ্যাক্সেস নেই।')}}catch(err){msg('loginMsg','Admin যাচাইয়ে সমস্যা: '+(err.message||String(err)));$('loginScreen').hidden=false;$('app').hidden=true}}async function login(e){e.preventDefault();if(!db){msg('loginMsg','Supabase সংযোগ পাওয়া যায়নি। config.js এবং নেটওয়ার্ক পরীক্ষা করুন।');return}const captchaToken=window.pmCaptchaToken;if(!captchaToken){msg('loginMsg','প্রথমে Bot Verification সম্পন্ন করুন।');return}msg('loginMsg','লগইন হচ্ছে...');const f=new FormData(e.target);try{const {data,error}=await db.auth.signInWithPassword({email:f.get('email'),password:f.get('password'),options:{captchaToken}});window.pmCaptchaToken='';if(window.turnstile&&window.pmTurnstileWidget!==undefined)window.turnstile.reset(window.pmTurnstileWidget);if(error){msg('loginMsg','লগইন ব্যর্থ: '+error.message);return}user=data.user;pmMfaRecordLogin=true;await authView(true)}catch(err){window.pmCaptchaToken='';if(window.turnstile&&window.pmTurnstileWidget!==undefined)window.turnstile.reset(window.pmTurnstileWidget);msg('loginMsg','লগইন ত্রুটি: '+(err.message||String(err)))}}async function refresh(){const [p,c,o,i,k,bm]=await Promise.all([db.from('products').select('*').order('created_at',{ascending:false}),db.from('categories').select('name,parent_name').order('name'),db.from('orders').select('*').order('created_at',{ascending:false}),db.from('order_items').select('order_id,product_name,unit_price,quantity'),db.from('coupons').select('*').order('created_at',{ascending:false}),db.from('bike_models').select('*').order('name')]);if(p.error)toast(p.error.message);if(c.error)toast('ক্যাটাগরি টেবিল পাওয়া যায়নি। Supabase-এ dynamic-categories.sql চালান।');if(o.error)toast(o.error.message);if(i.error)console.warn('Order item report unavailable:',i.error.message);if(k.error)console.warn('Coupon table unavailable:',k.error.message);if(bm.error)console.warn('Bike models table unavailable. Run bike-models-migration.sql:',bm.error.message);products=p.data||[];categories=c.data||[];orders=o.data||[];orderItems=i.data||[];coupons=k.data||[];bikeModels=bm.data||[];renderBikeModelPickerOptions();renderStats();renderProducts();renderCategories();renderOrders();renderCustomers();renderReports();renderStockAlerts();renderCoupons();renderBikeModels();$('recent').innerHTML=orders.slice(0,5).map(orderLine).join('')||'<p>এখনো কোনো অর্ডার নেই</p>';$('productCategory').innerHTML='<option value="">ক্যাটাগরি নেই (Uncategorized)</option>'+categories.map(c=>'<option value="'+esc(c.name)+'">'+(c.parent_name?esc(c.parent_name)+' / ':'')+esc(c.name)+'</option>').join('');return ![p,c,o].some(x=>x.error)}function renderStats(){const pending=orders.filter(o=>o.status==='pending').length;$('sProducts').textContent=products.length.toLocaleString('en-US');$('sCategories').textContent=categories.length.toLocaleString('en-US');$('sOrders').textContent=orders.length.toLocaleString('en-US');$('sPending').textContent=pending.toLocaleString('en-US');$('sRevenue').textContent=money(orders.reduce((n,o)=>n+Number(o.total||0),0));$('pendingBadge').textContent=pending}function renderStockAlerts(){const low=products.filter(p=>Number(p.stock)<=5).sort((a,b)=>Number(a.stock)-Number(b.stock));$('stockAlerts').innerHTML=low.length?low.map(p=>'<div class="admin-row"><span><b>'+esc(p.name)+'</b><small>'+esc(p.category||'')+' · '+money(p.price)+'</small></span><i class="stock-alert '+(Number(p.stock)===0?'out':'low')+'">'+(Number(p.stock)===0?'স্টক শেষ':'স্টক '+Number(p.stock))+'</i></div>').join(''):'<p class="muted">সব পণ্যের স্টক পর্যাপ্ত আছে।</p>'}function reportOrdersForPeriod(){const period=$('reportPeriod')?.value||'30';const cutoff=period==='all'?0:Date.now()-Number(period)*86400000;return orders.filter(o=>{const time=new Date(o.created_at).getTime();return time>=cutoff&&['confirmed','shipped','delivered'].includes(o.status)})}function renderReports(){if(!$('reportSales'))return;const selected=reportOrdersForPeriod(),ids=new Set(selected.map(o=>String(o.id))),productSales=new Map();let sales=0,delivery=0;selected.forEach(o=>{sales+=Math.max(0,Number(o.total||0)-Number(o.delivery_fee||0));delivery+=Number(o.delivery_fee||0)});orderItems.filter(x=>ids.has(String(x.order_id))).forEach(x=>{const key=x.product_name;const row=productSales.get(key)||{name:key,qty:0,total:0};row.qty+=Number(x.quantity||0);row.total+=Number(x.unit_price||0)*Number(x.quantity||0);productSales.set(key,row)});$('reportSales').textContent=money(sales);$('reportOrders').textContent=selected.length.toLocaleString('en-US');$('reportAverage').textContent=money(selected.length?sales/selected.length:0);$('reportDelivery').textContent=money(delivery);const top=[...productSales.values()].sort((a,b)=>b.qty-a.qty).slice(0,10);$('topProducts').innerHTML=top.length?top.map((x,i)=>'<div class="admin-row"><span><b>'+(i+1)+'. '+esc(x.name)+'</b><small>'+x.qty.toLocaleString('en-US')+'টি বিক্রি</small></span><b>'+money(x.total)+'</b></div>').join(''):'<p class="muted">এই সময়ের মধ্যে কোনো বিক্রির তথ্য নেই।</p>'}function resetCouponForm(){const f=$('couponForm');f.reset();f.elements.id.value='';f.elements.max_uses.value='0';f.elements.active.checked=true;$('couponFormTitle').textContent='নতুন কুপন তৈরি';msg('couponMsg','')}
 function splitBikeModels(value){return String(value||'').split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)}
