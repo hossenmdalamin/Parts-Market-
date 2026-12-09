@@ -45,7 +45,7 @@ function getVerifiedEmailMfa(token: string): boolean {
     if (!payload) return false;
     const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
     const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
-    return claims.pm_email_mfa === true;
+    return claims.pm_email_mfa === true && Number(claims.pm_email_mfa_until) > Math.floor(Date.now() / 1000);
   } catch {
     return false;
   }
