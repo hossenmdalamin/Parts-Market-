@@ -30,11 +30,11 @@ select lives_ok(
 );
 
 select throws_ok(
-  $select public.place_order(
+  $$select public.place_order(
     'Local test address, Dhaka','', 'Local Test Customer','inside_dhaka',80,
     '[{"product_id":"00000000-0000-4000-8000-000000000002","quantity":1,"selected_color":"Red"}]'::jsonb,
     '','123','01700000000'
-  )$,
+  )$$,
   'P0001',
   'অল্প সময়ের মধ্যে একই নম্বর থেকে অর্ডার করা হয়েছে। ১ মিনিট পরে আবার চেষ্টা করুন।',
   'per-phone cooldown rejects a second successful-order attempt'
@@ -83,7 +83,7 @@ select throws_ok(
     'Local test address, Dhaka','', 'Local Test Customer','inside_dhaka',80,
     '[{"product_id":"00000000-0000-4000-8000-000000000001","quantity":99}]'::jsonb,
     '','123','01700000001'
-  )$,
+  )$$,
   'P0001',
   'Insufficient stock for Fixture standard product (default).',
   'overselling is rejected'
@@ -94,7 +94,7 @@ select throws_ok(
     'Local test address, Dhaka','', 'Local Test Customer','inside_dhaka',80,
     '[{"product_id":"00000000-0000-4000-8000-000000000001","quantity":1}]'::jsonb,
     '','12x','01700000000'
-  )$,
+  )$$,
   'P0001',
   'Enter the last 3 digits of your payment transaction',
   'invalid payment transaction digits are rejected'
@@ -105,7 +105,7 @@ select throws_ok(
     'Local test address, Dhaka','', 'Local Test Customer','inside_dhaka',1,
     '[{"product_id":"00000000-0000-4000-8000-000000000001","quantity":1}]'::jsonb,
     '','123','01700000002'
-  )$,
+  )$$,
   'P0001',
   'Invalid delivery area or delivery charge',
   'client-tampered delivery fee is rejected'
@@ -116,7 +116,7 @@ select throws_ok(
     'Local test address, Dhaka','', 'Local Test Customer','inside_dhaka',80,
     '[{"product_id":"00000000-0000-4000-8000-000000000002","quantity":1}]'::jsonb,
     '','123','01700000003'
-  )$,
+  )$$,
   'P0001',
   'Please select a colour for Fixture variant product',
   'variant product requires a colour selection'
@@ -127,7 +127,7 @@ select throws_ok(
     'Local test address, Dhaka','', 'Local Test Customer','inside_dhaka',80,
     '[{"product_id":"00000000-0000-4000-8000-000000000002","quantity":1,"selected_color":"Green"}]'::jsonb,
     '','123','01700000004'
-  )$,
+  )$$,
   'P0001',
   'Selected colour is unavailable for Fixture variant product',
   'unknown colour is rejected'
@@ -138,7 +138,7 @@ select throws_ok(
     'Local test address, Dhaka','LOCAL-SAVE20', 'Local Test Customer','inside_dhaka',80,
     '[{"product_id":"00000000-0000-4000-8000-000000000001","quantity":1}]'::jsonb,
     '','123','01700000005'
-  )$,
+  )$$,
   'P0001',
   'Coupon is invalid, inactive, or its usage limit has been reached',
   'coupon usage limit is enforced'
