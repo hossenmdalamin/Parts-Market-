@@ -5,6 +5,9 @@ on:
     branches: [main, security/pages-api-hardening]
     paths:
       - "app.js"
+      - "admin.js"
+      - "admin.html"
+      - "admin.css"
       - "index.html"
       - "product.html"
       - "product.js"
@@ -75,6 +78,8 @@ jobs:
           node --input-type=module --check < functions/api/resolve-tiktok.js
       - name: Run checkout RPC and abuse-protection contract checks
         run: node tests/checkout-contract-check.cjs
+      - name: Run admin email OTP MFA contract checks
+        run: node tests/admin-email-otp-mfa-contract.cjs
       - name: Run Phase 1 security and storage regression checks
         run: node tests/phase-1-static-check.cjs
       - name: Run SEO, product sharing, performance and backup contract checks
