@@ -956,7 +956,7 @@ body[data-store-theme="dark"] .pm-mobile-bottom-nav{background:#10141b;border-co
 
 /* Product cards: keep all product actions below the unobstructed image */
 .product-card{display:flex;flex-direction:column}
-.product-card-link{display:block;flex:0 0 auto}
+.product-card-link{display:block;flex:0 0 auto;height:auto}
 .product-image .stock-tag{display:none}
 .product-action-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px 0;min-width:0}
 .product-action-row>.price{font-size:21px;line-height:1.2;min-width:0;flex:1;overflow-wrap:anywhere}
