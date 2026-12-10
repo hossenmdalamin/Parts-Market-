@@ -923,3 +923,18 @@ body[data-store-theme="dark"] .pm-mobile-bottom-nav{background:#10141b;border-co
 /* Product detail images retain their source aspect ratio without cropping. */
 .detail-main-image{height:auto;min-height:280px;max-height:72vh;padding:8px}.detail-main-image img{display:block;width:100%;height:auto;max-width:100%;max-height:70vh;object-fit:contain;object-position:center}.detail-thumbs img{object-fit:contain!important}
 @media(max-width:760px){.detail-main-image{height:auto;min-height:220px;max-height:68vh}.detail-main-image img{max-height:66vh}}
+
+
+/* Parts Market — unified neon embossed button system */
+:where(button, input[type="button"], input[type="submit"], input[type="reset"], .btn, [role="button"]){
+  appearance:none;border:1px solid rgba(48,220,255,.72) !important;border-radius:9px;
+  background:linear-gradient(145deg,#172536,#0a1522) !important;color:#eafcff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.32),0 0 0 1px rgba(35,205,255,.10),0 0 13px rgba(20,190,255,.17) !important;
+  text-shadow:0 0 8px rgba(67,220,255,.28);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease;
+}
+:where(.btn-red,.primary,.add-btn,.search-wrap button,.cart-open){border-color:rgba(255,91,220,.82) !important;background:linear-gradient(120deg,#8c2be8 0%,#d414a5 100%) !important;color:#fff !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -2px 0 rgba(65,0,80,.28),0 7px 22px rgba(186,35,222,.28),0 0 16px rgba(217,35,198,.22) !important;text-shadow:0 1px 5px rgba(35,0,45,.35)}
+@media(hover:hover){:where(button,input[type="button"],input[type="submit"],input[type="reset"],.btn,[role="button"]):not(:disabled):not([aria-disabled="true"]):hover{transform:translateY(-2px);border-color:#64efff !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 0 9px rgba(30,220,255,.52),0 0 25px rgba(30,220,255,.32) !important;filter:brightness(1.08)}:where(.btn-red,.primary,.add-btn,.search-wrap button,.cart-open):not(:disabled):hover{border-color:#ff9bea !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 10px rgba(255,75,218,.55),0 0 27px rgba(207,35,205,.4) !important}}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],.btn,[role="button"]):not(:disabled):not([aria-disabled="true"]):active{transform:translateY(0) scale(.985);filter:brightness(1.12)}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],.btn,[role="button"]):focus-visible{outline:2px solid #8af5ff !important;outline-offset:3px}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],.btn,[role="button"]):disabled,:where(button,input[type="button"],input[type="submit"],input[type="reset"],.btn,[role="button"])[aria-disabled="true"]{cursor:not-allowed;opacity:.48;filter:saturate(.55);transform:none}
+@media(prefers-reduced-motion:reduce){:where(button,input[type="button"],input[type="submit"],input[type="reset"],.btn,[role="button"]){transition:none}}
