@@ -14,7 +14,11 @@ on:
       - "product-seo.js"
       - "product-share.css"
       - "i18n.js"
+      - "language.css"
       - "sw.js"
+      - "track.html"
+      - "track.js"
+      - "tests/i18n-contract.cjs"
       - "functions/**"
       - "worker.js"
       - "wrangler.jsonc"
@@ -38,6 +42,12 @@ on:
       - "product.js"
       - "product-seo.js"
       - "product-share.css"
+      - "i18n.js"
+      - "language.css"
+      - "sw.js"
+      - "track.html"
+      - "track.js"
+      - "tests/i18n-contract.cjs"
       - "functions/**"
       - "worker.js"
       - "wrangler.jsonc"
@@ -79,6 +89,8 @@ jobs:
           node --input-type=module --check < functions/api/[[path]].js
           node --input-type=module --check < functions/api/resolve-facebook.js
           node --input-type=module --check < functions/api/resolve-tiktok.js
+      - name: Run bilingual language engine contract checks
+        run: node tests/i18n-contract.cjs
       - name: Run checkout RPC and abuse-protection contract checks
         run: node tests/checkout-contract-check.cjs
       - name: Run admin email OTP MFA contract checks
