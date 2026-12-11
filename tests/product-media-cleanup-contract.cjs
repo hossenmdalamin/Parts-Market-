@@ -29,17 +29,19 @@ function mockDb({ productRows, logoUrl, failProducts = false, failList = false }
   const recentDate = new Date(Date.now() - 1000).toISOString();
   const listing = {
     "": [
-      { name: "live-main.jpg", id: "1", created_at: oldDate, metadata: { size: 100 } },
-      { name: "old-product.jpg", id: "2", created_at: oldDate, metadata: { size: 500 } },
-      { name: "fresh-upload.jpg", id: "3", created_at: recentDate, metadata: { size: 200 } },
+      { name: "live-main.jpg", id: "1", created_at: oldDate, metadata: { size: 100, mimetype: "image/jpeg" } },
+      { name: "old-product.jpg", id: "2", created_at: oldDate, metadata: { size: 500, mimetype: "image/jpeg" } },
+      { name: "fresh-upload.jpg", id: "3", created_at: recentDate, metadata: { size: 200, mimetype: "image/jpeg" } },
+      { name: "readme.txt", id: "7", created_at: oldDate, metadata: { size: 50, mimetype: "text/plain" } },
+      { name: "unknown-file", id: "8", created_at: oldDate, metadata: { size: 60 } },
       { name: "branding", id: null },
       { name: "variants", id: null }
     ],
     "branding/": [
-      { name: "live-logo.png", id: "4", created_at: oldDate, metadata: { size: 300 } },
-      { name: "old-logo.png", id: "5", created_at: oldDate, metadata: { size: 350 } }
+      { name: "live-logo.png", id: "4", created_at: oldDate, metadata: { size: 300, mimetype: "image/png" } },
+      { name: "old-logo.png", id: "5", created_at: oldDate, metadata: { size: 350, mimetype: "image/png" } }
     ],
-    "variants/": [{ name: "live-variant.webp", id: "6", created_at: oldDate, metadata: { size: 400 } }]
+    "variants/": [{ name: "live-variant.webp", id: "6", created_at: oldDate, metadata: { size: 400, mimetype: "image/webp" } }]
   };
   const db = {
     from(table) {
@@ -83,9 +85,10 @@ function mockDb({ productRows, logoUrl, failProducts = false, failList = false }
   assert.deepEqual(removed, ["old-product.jpg"]);
 
   const scan = await cleanup.findOrphanFiles(db, base, { gracePeriodMs: 10 * 60 * 1000 });
-  assert.equal(scan.totalFiles, 6);
+  assert.equal(scan.totalFiles, 8);
   assert.equal(scan.liveFiles, 3);
   assert.equal(scan.skippedRecent, 1);
+  assert.equal(scan.skippedNonImages, 2);
   assert.equal(JSON.stringify(scan.orphaned.map((file) => file.path).sort()), JSON.stringify(["branding/old-logo.png", "old-product.jpg"]));
   assert.equal(scan.orphanedBytes, 850);
 
