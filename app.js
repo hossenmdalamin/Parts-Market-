@@ -41,7 +41,7 @@ if (isDirectCheckoutRoute) {
   if (savedDirectOrder.length) directOrderItems = savedDirectOrder;
   else removeStoredValue("pm_direct_order", "session");
 } else { removeStoredValue("pm_direct_order", "session"); }
-function checkoutItems(){ return directOrderItems?.length ? directOrderItems : cart; }
+function checkoutItems(){ return isDirectCheckoutRoute ? (Array.isArray(directOrderItems) ? directOrderItems : []) : cart; }
 let products = [], categories = [], cart = readStoredArray("pm_cart"), activeCategory = "সব", currentUser = null, wishlistIds = readStoredArray("pm_wishlist"), wishlistMode = false, productLoadError = "";
 let compareIds = readStoredArray("pm_compare").map(String).slice(0,3);
 const $ = (id) => document.getElementById(id);
@@ -222,7 +222,7 @@ function syncStoredProductReferences(){
  if(Array.isArray(directOrderItems)){
   directOrderItems=syncItems(directOrderItems);
   if(directOrderItems.length)writeStoredValue("pm_direct_order",directOrderItems,"session");
-  else{directOrderItems=null;removeStoredValue("pm_direct_order","session")}
+  else{directOrderItems=[];removeStoredValue("pm_direct_order","session")}
  }
 }
 function renderCompatibilityOptions(){
