@@ -72,7 +72,7 @@ async function main() {
       assert.equal(await page.locator("html").getAttribute("lang"), "en", path + " should remember English");
     }
     await page.locator("#pmLanguageBn").click();
-    await page.waitForFunction(() => document.documentElement.lang === "bn");
+    await page.waitForFunction(() => document.documentElement.lang === "bn-BD");
     assert.deepEqual(failures, [], "language switching should not throw uncaught JavaScript errors");
 
     await page.setViewportSize({ width: 390, height: 844 });
