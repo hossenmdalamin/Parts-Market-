@@ -92,7 +92,13 @@
     let best = null;
     for (const format of formats) {
       for (const quality of format.qualities) {
-        const blob = await canvasToBlob(canvas, format.type, quality);
+        let blob = null;
+        try {
+          blob = await canvasToBlob(canvas, format.type, quality);
+        } catch (_) {
+          // Try the next quality or encoder instead of falling back to the original file.
+          continue;
+        }
 
         // Some browsers silently return PNG when WebP is unsupported.
         // Never label that PNG data as WebP or upload it under a false extension.
