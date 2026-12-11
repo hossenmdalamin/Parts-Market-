@@ -314,9 +314,9 @@
   const skipSelector=[
     "script","style","textarea","code","pre",
     "[contenteditable='true']","[data-no-translate]","#pmLanguageSwitcher",
-    ".product-meta small",".product-info h3",".product-info p",
+    ".product-info h3",".product-info p",
     ".pm-category-name",".detail-category",".detail-info h1",
-    ".detail-description",".detail-meta b",".product-card img",
+    ".detail-description",".product-card img",
     ".recent-product b",".recent-product img",
     ".product-admin-info b",".product-admin-info [data-product-value]",
     ".pm-admin-category-label b"
