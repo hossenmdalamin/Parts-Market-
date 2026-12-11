@@ -52,6 +52,7 @@
     for (;;) {
       const { data, error } = await db.from("products")
         .select("image_url,images,variants")
+        .order("id", { ascending: true })
         .range(offset, offset + 499);
       if (error) throw new Error("লাইভ প্রোডাক্টের ছবি যাচাই করা যায়নি: " + error.message);
       const rows = Array.isArray(data) ? data : [];
