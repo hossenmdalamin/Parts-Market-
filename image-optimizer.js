@@ -150,7 +150,7 @@
       // Keep it only when it is already small and no resize was necessary.
       if (best.blob.size >= file.size) {
         if (file.size <= ALREADY_SMALL_BYTES && scale === 1) {
-          const unchanged = new File([file], file.name || "image." + extensionFor(file.type), {
+          const unchanged = new File([file], file.name || "image", {
             type: file.type,
             lastModified: file.lastModified || Date.now()
           });
