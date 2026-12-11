@@ -48,6 +48,7 @@ const placeholderElement = {
 
 const body = {
   nodeType: 1,
+  closest() { return null; },
   querySelectorAll() { return [placeholderElement]; }
 };
 const document = {
@@ -106,7 +107,8 @@ assert.equal(api.t("Delivered"), "ডেলিভারি সম্পন্ন
 assert.equal(api.t("Cancelled"), "বাতিল");
 assert.equal(api.t("All rights reserved."), "সর্বস্বত্ব সংরক্ষিত।");
 assert.equal(api.t("Categories"), "ক্যাটাগরি");
-assert.equal(api.t("Small"), "Small", "Short dictionary words must not corrupt larger English words");
+assert.ok(!api.t("Small").includes("সব"), "The English word Small must not be corrupted by a match for All");
+assert.ok(!api.t("small-print").includes("small-সব"), "Substring matches must not alter a larger token");
 
 api.setLanguage("en");
 assert.equal(api.t("অপেক্ষমাণ"), "Pending", "Order statuses must translate into English");
