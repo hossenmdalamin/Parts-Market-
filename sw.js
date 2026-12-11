@@ -1,4 +1,4 @@
-const CACHE_NAME = "parts-market-pwa-bilingual-v3";
+const CACHE_NAME = "parts-market-pwa-image-optimizer-v1";
 const APP_SHELL = [
   "./index.html",
   "./track.html",
@@ -6,7 +6,8 @@ const APP_SHELL = [
   "./manifest.json",
   "./icon.svg",
   "./i18n.js?v=bilingual-stable-v3",
-  "./language.css?v=strict-bilingual-v2"
+  "./language.css?v=strict-bilingual-v2",
+  "./image-optimizer.js?v=image-opt-v1"
 ];
 
 self.addEventListener("install", (event) => {
