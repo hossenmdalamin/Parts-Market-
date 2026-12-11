@@ -410,7 +410,7 @@ async function runProductMediaCleanup(){
   const bytes=n=>{if(n<1024)return n+' B';if(n<1024*1024)return (n/1024).toFixed(1)+' KB';return (n/(1024*1024)).toFixed(2)+' MB'};
   if(!report.orphaned.length){message.textContent='কোনো নিরাপদে মুছে ফেলার মতো পুরোনো ছবি পাওয়া যায়নি। '+report.liveFiles+'টি লাইভ ছবি সুরক্ষিত আছে।';return}
   const summary=report.orphaned.length+'টি পুরোনো অব্যবহৃত ছবি ('+bytes(report.orphanedBytes)+') পাওয়া গেছে। '+report.liveFiles+'টি লাইভ ছবি সুরক্ষিত রাখা হয়েছে।';
-  message.textContent=summary+' সাম্প্রতিক আপলোড '+report.skippedRecent+'টি এবং তারিখ যাচাই করা যায়নি '+report.skippedUnknownDate+'টি—এগুলো মুছবে না।';
+  message.textContent=summary+' সাম্প্রতিক আপলোড '+report.skippedRecent+'টি, তারিখ যাচাই করা যায়নি '+report.skippedUnknownDate+'টি এবং image নয়/ধরন অজানা '+report.skippedNonImages+'টি—এগুলো মুছবে না।';
   if(!confirm(summary+'\n\nশুধু এই নিশ্চিত পুরোনো ছবিগুলো Storage থেকে মুছে ফেলবেন? লাইভ প্রোডাক্ট ও লোগোর ছবি মুছবে না।'))return;
   message.textContent='লাইভ রেফারেন্স আবার যাচাই করে পুরোনো ছবি মুছছি...';
   const result=await mediaCleanup.deleteOrphanPaths(db,report.orphaned.map(file=>file.path),CFG.SUPABASE_URL);
