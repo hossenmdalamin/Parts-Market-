@@ -119,6 +119,20 @@ async function main() {
     assert.ok(env.calls.encodes.some(x => x.type === "image/jpeg"));
   }
 
+  // If a browser encoder throws for WebP, the JPEG fallback is still attempted.
+  {
+    const env = createOptimizer({
+      encode(type) {
+        if (type === "image/webp") throw new Error("WebP encoder failed");
+        if (type === "image/jpeg") return blobOf(230_000, "image/jpeg");
+        return null;
+      }
+    });
+    const result = await env.optimizer.optimize(largeJpeg);
+    assert.equal(result.file.type, "image/jpeg");
+    assert.ok(env.calls.encodes.some(x => x.type === "image/jpeg"));
+  }
+
   // Store logos keep their alpha channel and use a transparent canvas.
   {
     const logo = new File([Buffer.alloc(700_000)], "brand.png", { type: "image/png" });
