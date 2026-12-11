@@ -85,7 +85,8 @@
       const batch = uniquePaths.slice(index, index + DELETE_BATCH_SIZE);
       const { data, error } = await db.storage.from(BUCKET).remove(batch);
       if (error) failures.push({ paths: batch, message: error.message || "Storage delete failed" });
-      else deleted += Array.isArray(data) ? data.length : batch.length;
+      else if (!Array.isArray(data)) failures.push({ paths: batch, message: "Storage did not confirm which files were deleted" });
+      else deleted += data.length;
     }
     return { requested: uniquePaths.length, deleted, failures };
   }
