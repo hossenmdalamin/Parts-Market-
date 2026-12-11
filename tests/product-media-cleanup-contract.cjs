@@ -14,9 +14,9 @@ const liveVariant = base + "/storage/v1/object/public/product-images/variants/li
 const liveLogo = base + "/storage/v1/object/public/product-images/branding/live-logo.png";
 const orphan = base + "/storage/v1/object/public/product-images/old-product.jpg";
 
-assert.deepEqual(cleanup.collectProductMediaUrls({
+assert.equal(JSON.stringify(cleanup.collectProductMediaUrls({
   image_url: liveMain, images: [orphan], variants: [{ images: [liveVariant] }, { images: [] }]
-}), [liveMain, orphan, liveVariant]);
+})), JSON.stringify([liveMain, orphan, liveVariant]));
 assert.equal(cleanup.publicUrlToPath(liveMain, base), "live-main.jpg");
 assert.equal(cleanup.publicUrlToPath("https://evil.example/storage/v1/object/public/product-images/live-main.jpg", base), null);
 assert.equal(cleanup.publicUrlToPath(base + "/storage/v1/object/public/other-bucket/live-main.jpg", base), null);
@@ -80,7 +80,7 @@ function mockDb({ productRows, logoUrl, failProducts = false, failList = false }
   assert.equal(scan.totalFiles, 6);
   assert.equal(scan.liveFiles, 3);
   assert.equal(scan.skippedRecent, 1);
-  assert.deepEqual(scan.orphaned.map((file) => file.path).sort(), ["branding/old-logo.png", "old-product.jpg"]);
+  assert.equal(JSON.stringify(scan.orphaned.map((file) => file.path).sort()), JSON.stringify(["branding/old-logo.png", "old-product.jpg"]));
   assert.equal(scan.orphanedBytes, 850);
 
   const deletion = await cleanup.deleteOrphanPaths(db, ["live-main.jpg", "old-product.jpg"], base);
