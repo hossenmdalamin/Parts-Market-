@@ -328,9 +328,13 @@
   function escapeRegExp(value){
     return String(value).replace(/[.*+?^{}()|[\]\\]/g,"\\$&").replace(/\$/g,"\\$");
   }
+  const phraseEntries={
+    bn:Object.entries(reverse).sort((a,b)=>b[0].length-a[0].length),
+    en:Object.entries(translations).sort((a,b)=>b[0].length-a[0].length)
+  };
   function replaceKnownPhrases(value,target){
     let result=String(value??"");
-    const entries=Object.entries(maps[target]||{}).sort((a,b)=>b[0].length-a[0].length);
+    const entries=phraseEntries[target]||[];
     for(const [source,destination] of entries){
       if(!source||source===destination)continue;
       const chars=[...source];
