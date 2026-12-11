@@ -384,7 +384,7 @@ async function saveStoreSettings(e){
   f.dataset.logoUrl=logo_url||'';f.elements.logo.value='';
   $('logoPreview').innerHTML=logo_url?'<img src="'+esc(logo_url)+'" alt="Business logo">':'<span>লোগো প্রিভিউ</span>';
   let cleanupMessage='';
-  if(oldLogoUrl&&oldLogoUrl!==logo_url){
+  if(oldLogoUrl&&oldLogoUrl!==logo_url&&isMainAdmin){
    try{const result=await mediaCleanup.removeUnreferencedUrls(db,[oldLogoUrl],CFG.SUPABASE_URL);if(result.failures.length)cleanupMessage=' পুরোনো লোগোটি এখনও Storage-এ আছে; পরে Cleanup tool চালান।';}
    catch(error){console.warn('Old logo cleanup deferred:',error);cleanupMessage=' পুরোনো লোগোর ব্যবহার যাচাই করা যায়নি; সেটি মুছিনি।';}
   }
@@ -403,6 +403,7 @@ async function runProductMediaCleanup(){
  const button=$('cleanupProductMedia'),message=$('mediaCleanupMsg'),mediaCleanup=window.PMProductMediaCleanup;
  if(!button||!message)return;
  if(!mediaCleanup){message.textContent='ছবি পরিষ্কারের মডিউল লোড হয়নি।';return}
+ if(!isMainAdmin){message.textContent='পুরোনো Storage ছবি bulk cleanup শুধুমাত্র Main Admin চালাতে পারবেন।';return}
  button.disabled=true;message.textContent='Storage-এর ছবি ও লাইভ রেফারেন্স যাচাই হচ্ছে...';
  try{
   const report=await mediaCleanup.findOrphanFiles(db,CFG.SUPABASE_URL,{gracePeriodMs:mediaCleanup.defaultGracePeriodMs});
