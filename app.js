@@ -179,11 +179,12 @@ async function deleteCategory(name){
  }
 let bikeModelOptions=[],bikeSelectorModels=[],bikeSelectorBrands=[],bikeSelectorAdmin=false,bikeSelectorSchemaReady=false,bikeSelectorBrand="সব",bikeSelectorQuery="";
 async function loadProducts(){
+ let productCatalogLoaded=false;
  const grid=$("productGrid");
  if(grid)grid.innerHTML='<div class="loading">পণ্য লোড হচ্ছে...</div>';
  if(db){
   const {data,error}=await db.from("products").select("*").eq("active",true).order("created_at",{ascending:false});
-  if(!error){products=data||[];productLoadError="";}
+  if(!error){products=data||[];productLoadError="";productCatalogLoaded=true;}
   else{console.error("Product load:",error);products=[];productLoadError="পণ্যগুলো এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"}
   await loadBikeSelectorData();
   const fromProducts=[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))];
@@ -198,9 +199,31 @@ async function loadProducts(){
   bikeSelectorSchemaReady=false;
   bikeModelOptions=[...new Set(products.flatMap(p=>String(p.compatibility||"").split(/[,/|;]+/).map(x=>x.trim()).filter(Boolean)))];
  }
+ if(productCatalogLoaded)syncStoredProductReferences();
  renderCompatibilityOptions();
  renderCategories();
  renderProducts();
+}
+function syncStoredProductReferences(){
+ const byId=new Map(products.map(product=>[String(product.id),product]));
+ const syncItems=items=>(Array.isArray(items)?items:[]).flatMap(item=>{
+  const product=byId.get(String(item?.id));if(!product)return [];
+  const variants=Array.isArray(product.variants)?product.variants:[];
+  const selected=variants.find(variant=>String(variant.name||"").toLocaleLowerCase()===String(item.color||"").toLocaleLowerCase());
+  if(variants.length&&!selected)return [];
+  const image=(selected?.images||[]).find(Boolean)||product.image_url||product.image||(product.images||[]).find(Boolean)||"";
+  return [{...item,name:product.name,image}];
+ });
+ cart=syncItems(cart);writeStoredValue("pm_cart",cart);
+ wishlistIds=wishlistIds.map(String).filter(id=>byId.has(id));writeStoredValue("pm_wishlist",wishlistIds);
+ compareIds=compareIds.map(String).filter(id=>byId.has(id)).slice(0,3);writeStoredValue("pm_compare",compareIds);
+ let recent=[];try{recent=JSON.parse(localStorage.getItem("pm_recently_viewed")||"[]").map(String)}catch{}
+ recent=[...new Set(recent.filter(id=>byId.has(id)))].slice(0,8);writeStoredValue("pm_recently_viewed",recent);
+ if(Array.isArray(directOrderItems)){
+  directOrderItems=syncItems(directOrderItems);
+  if(directOrderItems.length)writeStoredValue("pm_direct_order",directOrderItems,"session");
+  else{directOrderItems=null;removeStoredValue("pm_direct_order","session")}
+ }
 }
 function renderCompatibilityOptions(){
  const select=$("bikeFilter");if(!select)return;
@@ -685,7 +708,20 @@ function ensureProductColorField(){
  nameField.parentElement.insertAdjacentElement("afterend",wrap);
 }
 function editProduct(p){ensureProductColorField();const f=$("productForm");["id","name","price","stock","category","compatibility","description"].forEach(k=>f.elements[k].value=p[k]??"");f.elements.colors.value=(p.colors||[]).join(", ");$("productMessage").textContent="এডিট মোড";renderCategoryOptions(p.category)}
-async function deleteProduct(id){if(!confirm("এই পণ্যটি মুছে ফেলতে চান?"))return;const {error}=await db.from("products").delete().eq("id",id);if(error)toast(error.message);else{toast("পণ্য মুছে ফেলা হয়েছে");await refreshAdmin();await loadProducts()}}
+async function deleteProduct(id){
+ if(!confirm("এই পণ্যটি মুছে ফেলতে চান?"))return;
+ const mediaCleanup=window.PMProductMediaCleanup;if(!mediaCleanup)return toast("ছবি পরিষ্কারের নিরাপদ মডিউল লোড হয়নি।");
+ const previous=await db.from("products").select("id,image_url,images,variants").eq("id",id).maybeSingle();
+ if(previous.error)return toast("প্রোডাক্টের ছবি যাচাই করা যায়নি: "+previous.error.message);
+ if(!previous.data)return toast("প্রোডাক্টটি আর পাওয়া যাচ্ছে না।");
+ const removed=await db.from("products").delete().eq("id",id).select("id");
+ if(removed.error)return toast(removed.error.message);
+ if(!removed.data?.length)return toast("প্রোডাক্ট ডিলিট নিশ্চিত করা যায়নি; কোনো ছবি মুছিনি।");
+ let warning="";
+ try{const result=await mediaCleanup.removeUnreferencedUrls(db,mediaCleanup.collectProductMediaUrls(previous.data),CFG.SUPABASE_URL);if(result.failures.length)warning=" কিছু পুরোনো ছবি Storage-এ রয়ে গেছে; পরে Cleanup tool চালান।"}
+ catch(error){console.warn("Legacy deleted product media cleanup deferred:",error);warning=" ছবির ব্যবহার যাচাই করা যায়নি; Storage-এর ছবি মুছিনি।"}
+ toast("পণ্য মুছে ফেলা হয়েছে।"+warning);await refreshAdmin();await loadProducts();
+}
 async function optimizeProductImage(file){
  const optimizer=window.PMImageOptimizer;
  if(!optimizer||typeof optimizer.optimize!=="function"){
@@ -694,30 +730,37 @@ async function optimizeProductImage(file){
  return optimizer.optimize(file);
 }
 async function saveProduct(e){
- e.preventDefault();const f=e.target,fd=new FormData(f),id=fd.get("id");let image_url=null;const file=f.elements.image.files[0];
+ e.preventDefault();const f=e.target,fd=new FormData(f),id=fd.get("id"),mediaCleanup=window.PMProductMediaCleanup;let image_url=null,uploadedUrl=null,previousProduct=null,saved=false;
  $("productMessage").textContent="সেভ হচ্ছে...";
- if(file){
-  let optimized;
-  try{optimized=await optimizeProductImage(file)}
-  catch(err){$("productMessage").textContent=err.message||"ছবি প্রস্তুত করা যায়নি।";return}
-  const optimizedFile=optimized.file;
-  const extension=optimizedFile.name.split(".").pop().toLowerCase();
-  const path=crypto.randomUUID()+"."+extension;
-  const {error:upErr}=await db.storage.from("product-images").upload(path,optimizedFile,{upsert:false,contentType:optimizedFile.type});
-  if(upErr){$("productMessage").textContent=upErr.message;return}
-  image_url=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
-  const originalKB=Math.max(1,Math.round(optimized.originalSize/1024));
-  const savedKB=Math.max(1,Math.round(optimized.optimizedSize/1024));
-  $("productMessage").textContent=optimized.compressed
-    ? `ছবি কমপ্রেস হয়েছে (${originalKB} KB → ${savedKB} KB)। পণ্য সেভ হচ্ছে...`
-    : `ছবিটি আগে থেকেই ছোট ছিল (${savedKB} KB)। পণ্য সেভ হচ্ছে...`;
- }
- const colors=[...new Set(String(fd.get("colors")||"").split(",").map(c=>c.trim()).filter(Boolean))];
+ try{
+  if(!mediaCleanup)throw new Error("ছবি পরিষ্কারের নিরাপদ মডিউল লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।");
+  if(id){const previous=await db.from("products").select("id,image_url,images,variants").eq("id",id).maybeSingle();if(previous.error)throw new Error("আগের ছবির তালিকা যাচাই করা যায়নি: "+previous.error.message);if(!previous.data)throw new Error("এডিট করার প্রোডাক্টটি আর পাওয়া যাচ্ছে না।");previousProduct=previous.data}
+  const file=f.elements.image.files[0];
+  if(file){
+   const optimized=await optimizeProductImage(file),optimizedFile=optimized.file,extension=optimizedFile.name.split(".").pop().toLowerCase(),path=crypto.randomUUID()+"."+extension;
+   const {error:upErr}=await db.storage.from("product-images").upload(path,optimizedFile,{upsert:false,contentType:optimizedFile.type});
+   if(upErr)throw upErr;
+   uploadedUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;image_url=uploadedUrl;
+   const originalKB=Math.max(1,Math.round(optimized.originalSize/1024)),savedKB=Math.max(1,Math.round(optimized.optimizedSize/1024));
+   $("productMessage").textContent=optimized.compressed
+    ? "ছবি কমপ্রেস হয়েছে ("+originalKB+" KB → "+savedKB+" KB)। পণ্য সেভ হচ্ছে..."
+    : "ছবিটি আগে থেকেই ছোট ছিল ("+savedKB+" KB)। পণ্য সেভ হচ্ছে...";
+  }
+  const colors=[...new Set(String(fd.get("colors")||"").split(",").map(c=>c.trim()).filter(Boolean))];
   const row={name:fd.get("name").trim(),price:Number(fd.get("price")),stock:Number(fd.get("stock")),category:fd.get("category"),compatibility:fd.get("compatibility"),description:fd.get("description"),colors,active:true};
- if(image_url)row.image_url=image_url;
- let q=id?db.from("products").update(row).eq("id",id):db.from("products").insert(row);
- const {error}=await q;if(error){$("productMessage").textContent=error.message;return}
- $("productMessage").textContent="সফলভাবে সেভ হয়েছে";f.reset();f.elements.id.value="";$("productForm").hidden=true;await refreshAdmin();await loadProducts();
+  if(image_url)row.image_url=image_url;
+  const query=id?db.from("products").update(row).eq("id",id):db.from("products").insert(row);
+  const {error}=await query;if(error)throw error;saved=true;
+  const nextProduct={...(previousProduct||{}),...row};
+  const nextUrls=new Set(mediaCleanup.collectProductMediaUrls(nextProduct));
+  const obsolete=mediaCleanup.collectProductMediaUrls(previousProduct).filter(url=>!nextUrls.has(url));
+  let cleanupWarning="";
+  if(obsolete.length){try{const result=await mediaCleanup.removeUnreferencedUrls(db,obsolete,CFG.SUPABASE_URL);if(result.failures.length)cleanupWarning=" কিছু পুরোনো ছবি Storage-এ রয়ে গেছে; পরে Cleanup tool চালান।"}catch(error){console.warn("Legacy product image cleanup deferred:",error);cleanupWarning=" পুরোনো ছবির ব্যবহার যাচাই করা যায়নি; নিরাপত্তার জন্য মুছিনি।"}}
+  $("productMessage").textContent="সফলভাবে সেভ হয়েছে"+cleanupWarning;f.reset();f.elements.id.value="";$("productForm").hidden=true;await refreshAdmin();await loadProducts();
+ }catch(error){
+  if(!saved&&uploadedUrl){try{await mediaCleanup.removeUnreferencedUrls(db,[uploadedUrl],CFG.SUPABASE_URL)}catch(cleanupError){console.warn("Failed product upload cleanup deferred:",cleanupError)}}
+  $("productMessage").textContent="সেভ হয়নি: "+(error.message||String(error));
+ }
 }
 async function openAdmin(){
  if(!document.body.classList.contains("admin-route")){window.location.assign("./admin.html");return}
