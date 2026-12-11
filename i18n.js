@@ -256,33 +256,104 @@
     "পণ্যগুলো এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।":"Products could not be loaded. Check your internet connection and try again.",
     "আবার চেষ্টা করুন":"Try Again"
   });
-  const reverse=Object.fromEntries(Object.entries(translations).map(([bn,en])=>[en,bn]));
+  // Keep a deliberate Bengali-to-English dictionary and an independently
+  // curated English-to-Bengali dictionary. The reverse map is only a fallback;
+  // canonical labels below resolve ambiguous English values explicitly.
+  const reverse=Object.create(null);
+  for(const [bn,en] of Object.entries(translations)){
+    if(typeof en==="string" && !Object.prototype.hasOwnProperty.call(reverse,en))reverse[en]=bn;
+  }
+  Object.assign(reverse,{
+    "Language":"ভাষা",
+    "Home":"হোম",
+    "Homepage":"হোমপেজ",
+    "Categories":"ক্যাটাগরি",
+    "Category":"ক্যাটাগরি",
+    "Back":"ফিরে যান",
+    "Go Back":"ফিরে যান",
+    "View":"দেখুন",
+    "View Details →":"বিস্তারিত দেখুন →",
+    "All rights reserved.":"সর্বস্বত্ব সংরক্ষিত।",
+    "Search":"খুঁজুন",
+    "Pending":"অপেক্ষমাণ",
+    "Confirmed":"নিশ্চিত",
+    "Shipped":"পাঠানো হয়েছে",
+    "Delivered":"ডেলিভারি সম্পন্ন",
+    "Cancelled":"বাতিল",
+    "Canceled":"বাতিল"
+  });
   const maps={bn:reverse,en:translations};
+  const statusLabels={
+    pending:{bn:"অপেক্ষমাণ",en:"Pending"},
+    confirmed:{bn:"নিশ্চিত",en:"Confirmed"},
+    shipped:{bn:"পাঠানো হয়েছে",en:"Shipped"},
+    delivered:{bn:"ডেলিভারি সম্পন্ন",en:"Delivered"},
+    cancelled:{bn:"বাতিল",en:"Cancelled"},
+    canceled:{bn:"বাতিল",en:"Cancelled"},
+    processing:{bn:"প্রক্রিয়াধীন",en:"Processing"},
+    in_transit:{bn:"পথে আছে",en:"In Transit"},
+    picked_up:{bn:"পিকআপ সম্পন্ন",en:"Picked Up"},
+    partial_delivered:{bn:"আংশিক ডেলিভারি সম্পন্ন",en:"Partially Delivered"},
+    returned:{bn:"ফেরত",en:"Returned"},
+    on_hold:{bn:"স্থগিত",en:"On Hold"},
+    failed:{bn:"ব্যর্থ",en:"Failed"},
+    success:{bn:"সফল",en:"Success"},
+    unknown:{bn:"অজানা",en:"Unknown"}
+  };
   let current="bn",observer=null,queued=false;
+  const textStates=new WeakMap();
+  const attributeStates=new WeakMap();
+  const missingTranslations=new Set();
+  const translatedAttributes=["placeholder","title","aria-label","alt"];
+  const skipSelector=[
+    "script","style","textarea","code","pre",
+    "[contenteditable='true']","[data-no-translate]","#pmLanguageSwitcher",
+    ".product-meta small",".product-info h3",".product-info p",
+    ".pm-category-name",".detail-category",".detail-info h1",
+    ".detail-description",".detail-meta b",".product-card img",
+    ".recent-product b",".recent-product img",
+    ".product-admin-info b",".product-admin-info [data-product-value]",
+    ".pm-admin-category-label b"
+  ].join(",");
   function clean(v){return String(v??"").replace(/\s+/g," ").trim()}
-  // Always display Bengali numerals as Western/English digits, regardless of UI language.
+  function preserveEdges(raw,value){
+    const lead=raw.match(/^\s*/u)?.[0]||"";
+    const tail=raw.match(/\s*$/u)?.[0]||"";
+    return lead+value+tail;
+  }
+  // Keep Western digits consistently, independent of the selected language.
   function englishDigits(value){
     return String(value??"").replace(/[০-৯]/g,d=>String("০১২৩৪৫৬৭৮৯".indexOf(d)));
   }
-  // Translate known phrases inside mixed/dynamic text too (for example
-  // "Login failed: " + an API error), not only whole-node exact matches.
-  const phraseEntries=Object.entries({bn:reverse,en:translations})
-    .map(([lang,entries])=>[lang,Object.entries(entries).sort((a,b)=>b[0].length-a[0].length)]);
+  function escapeRegExp(value){
+    return String(value).replace(/[.*+?^{}()|[\]\\]/g,"\\$&").replace(/\$/g,"\\$");
+  }
   function replaceKnownPhrases(value,target){
     let result=String(value??"");
-    const entries=phraseEntries.find(x=>x[0]===target)?.[1]||[];
+    const entries=Object.entries(maps[target]||{}).sort((a,b)=>b[0].length-a[0].length);
     for(const [source,destination] of entries){
-      if(!source||source===destination||!result.includes(source))continue;
-      result=result.split(source).join(destination);
+      if(!source||source===destination)continue;
+      const chars=[...source];
+      const firstIsWord=/[\p{L}\p{N}_]/u.test(chars[0]||"");
+      const lastIsWord=/[\p{L}\p{N}_]/u.test(chars[chars.length-1]||"");
+      const left=firstIsWord?"(^|[^\\p{L}\\p{N}_])":"";
+      const right=lastIsWord?"(?![\\p{L}\\p{N}_])":"";
+      const pattern=new RegExp(left+escapeRegExp(source)+right,"giu");
+      result=result.replace(pattern,function(match,prefix){
+        return (firstIsWord?(prefix||""):"")+destination;
+      });
     }
     return result;
   }
-  function translateValue(v,target){
-    const raw=String(v??""),key=clean(raw),mapped=maps[target][key];
+  function translateValue(value,target){
+    const raw=String(value??""),key=clean(raw);
+    const statusKey=key.toLowerCase().replace(/[\s-]+/g,"_");
+    const status=statusLabels[statusKey];
+    if(status)return preserveEdges(raw,status[target]);
+    const mapped=(maps[target]||{})[key];
     let result=raw;
-    if(mapped){
-      const lead=raw.match(/^\\s*/)?.[0]||"",tail=raw.match(/\\s*$/)?.[0]||"";
-      result=lead+mapped+tail;
+    if(mapped!==undefined){
+      result=preserveEdges(raw,mapped);
     }else{
       result=replaceKnownPhrases(raw,target);
     }
@@ -294,71 +365,159 @@
     }
     return englishDigits(result);
   }
+  function shouldSkipElement(element){
+    if(!element||element.nodeType!==1)return false;
+    if(element.closest(skipSelector))return true;
+    const select=element.closest("select");
+    return !!(select&&!select.hasAttribute("data-translate-options"));
+  }
+  function translateTextNode(node){
+    if(!node||node.nodeType!==3||!node.parentElement||shouldSkipElement(node.parentElement))return;
+    const raw=node.nodeValue;
+    let state=textStates.get(node);
+    if(!state){
+      state={source:raw,applied:raw};
+      textStates.set(node,state);
+    }else if(raw!==state.applied){
+      // The application changed this node. Treat that new value as the source,
+      // not as a translation of the previously displayed value.
+      state.source=raw;
+    }
+    const translated=translateValue(state.source,current);
+    if(translated!==raw)node.nodeValue=translated;
+    state.applied=translated;
+  }
+  function translateAttribute(element,name){
+    if(!element||shouldSkipElement(element)||!element.hasAttribute?.(name))return;
+    let values=attributeStates.get(element);
+    if(!values){values=new Map();attributeStates.set(element,values)}
+    const raw=element.getAttribute(name);
+    let state=values.get(name);
+    if(!state){
+      state={source:raw,applied:raw};
+      values.set(name,state);
+    }else if(raw!==state.applied){
+      state.source=raw;
+    }
+    const translated=translateValue(state.source,current);
+    if(translated!==raw)element.setAttribute(name,translated);
+    state.applied=translated;
+  }
   function translateNode(root){
     if(!root)return;
+    if(root.nodeType===3){translateTextNode(root);return}
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
-      acceptNode(n){
-        if(!n.nodeValue||!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
-        const p=n.parentElement;
-        if(!p||p.closest("script,style,textarea,code,pre,[data-no-translate]"))return NodeFilter.FILTER_REJECT;
+      acceptNode(node){
+        if(!node.nodeValue||!node.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+        if(!node.parentElement||shouldSkipElement(node.parentElement))return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
-    const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-    for(const n of nodes){const v=translateValue(n.nodeValue,current);if(v!==n.nodeValue)n.nodeValue=v}
-    const attrs=["placeholder","title","aria-label","alt","value"];
-    const els=root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");
-    for(const el of els)for(const a of attrs){if(el.hasAttribute?.(a)){const v=translateValue(el.getAttribute(a),current);if(v!==el.getAttribute(a))el.setAttribute(a,v)}}
+    const nodes=[];
+    while(walker.nextNode())nodes.push(walker.currentNode);
+    for(const node of nodes)translateTextNode(node);
+    const elements=root.nodeType===1?[root,...root.querySelectorAll("*")]:[...root.querySelectorAll("*")];
+    for(const element of elements){
+      if(shouldSkipElement(element))continue;
+      for(const name of translatedAttributes)translateAttribute(element,name);
+    }
+  }
+  function diagnoseMissingTranslations(root){
+    if(current!=="en"||!root)return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+      acceptNode(node){
+        if(!node.nodeValue||!node.nodeValue.trim()||!node.parentElement||shouldSkipElement(node.parentElement))return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while(walker.nextNode()){
+      const value=clean(walker.currentNode.nodeValue);
+      if(/[\u0980-\u09FF]/u.test(value)&&!missingTranslations.has(value)){
+        missingTranslations.add(value);
+        if(typeof console!=="undefined"&&console.warn)console.warn("[Parts Market i18n] Missing English translation:",value);
+      }
+    }
   }
   function apply(lang){
     current=lang==="en"?"en":"bn";
-    document.documentElement.lang=current==="bn"?"bn":"en";
+    document.documentElement.lang=current==="bn"?"bn-BD":"en";
     document.documentElement.dataset.language=current;
     translateNode(document.body);
+    diagnoseMissingTranslations(document.body);
     const bn=document.querySelector("#pmLanguageBn"),en=document.querySelector("#pmLanguageEn");
-    if(bn&&en){bn.setAttribute("aria-pressed",String(current==="bn"));en.setAttribute("aria-pressed",String(current==="en"));bn.classList.toggle("active",current==="bn");en.classList.toggle("active",current==="en")}
+    if(bn&&en){
+      bn.setAttribute("aria-pressed",String(current==="bn"));
+      en.setAttribute("aria-pressed",String(current==="en"));
+      bn.classList.toggle("active",current==="bn");
+      en.classList.toggle("active",current==="en");
+    }
     try{localStorage.setItem(KEY,current)}catch(e){}
     window.dispatchEvent(new CustomEvent("pm:languagechange",{detail:{language:current}}));
   }
   function mount(){
     if(!document.body||document.getElementById("pmLanguageSwitcher"))return;
-    const wrap=document.createElement("div");wrap.id="pmLanguageSwitcher";wrap.setAttribute("role","group");wrap.setAttribute("aria-label","Language");
+    const wrap=document.createElement("div");
+    wrap.id="pmLanguageSwitcher";
+    wrap.setAttribute("role","group");
+    wrap.setAttribute("aria-label","Language");
     wrap.innerHTML='<button type="button" id="pmLanguageBn" aria-pressed="true">বাংলা</button><span aria-hidden="true"></span><button type="button" id="pmLanguageEn" aria-pressed="false">EN</button>';
     const topline=document.querySelector(".topline");
     const adminHost=document.getElementById("adminLanguageHost");
     if(topline)topline.appendChild(wrap);
     else if(adminHost)adminHost.appendChild(wrap);
-    else{wrap.classList.add("pm-language-floating");document.body.appendChild(wrap);}
+    else{wrap.classList.add("pm-language-floating");document.body.appendChild(wrap)}
     wrap.querySelector("#pmLanguageBn").addEventListener("click",()=>apply("bn"));
     wrap.querySelector("#pmLanguageEn").addEventListener("click",()=>apply("en"));
-    // Convert Bengali numerals entered or pasted into any form field as well.
+    // Convert Bengali numerals entered or pasted into form fields to Western digits.
     document.addEventListener("input",event=>{
-      const el=event.target;
-      if(el&&typeof el.value==="string"){
-        const converted=englishDigits(el.value);
-        if(converted!==el.value){
-          const start=el.selectionStart,end=el.selectionEnd;
-          el.value=converted;
-          if(typeof el.setSelectionRange==="function"&&start!==null&&end!==null){
-            try{el.setSelectionRange(start,end)}catch(e){}
+      const element=event.target;
+      if(element&&typeof element.value==="string"){
+        const converted=englishDigits(element.value);
+        if(converted!==element.value){
+          const start=element.selectionStart,end=element.selectionEnd;
+          element.value=converted;
+          if(typeof element.setSelectionRange==="function"&&start!==null&&end!==null){
+            try{element.setSelectionRange(start,end)}catch(e){}
           }
         }
       }
     },true);
-    let saved="bn";try{saved=localStorage.getItem(KEY)||"bn"}catch(e){}
+    let saved="bn";
+    try{saved=localStorage.getItem(KEY)||"bn"}catch(e){}
     apply(saved);
     if(observer)observer.disconnect();
     observer=new MutationObserver(records=>{
-      if(queued)return;queued=true;
-      queueMicrotask(()=>{queued=false;for(const r of records){for(const n of r.addedNodes){if(n.nodeType===1||n.nodeType===11)translateNode(n);else if(n.nodeType===3){const v=translateValue(n.nodeValue,current);if(v!==n.nodeValue)n.nodeValue=v}}}});
+      if(queued)return;
+      queued=true;
+      queueMicrotask(()=>{
+        queued=false;
+        for(const record of records){
+          if(record.type==="childList"){
+            for(const node of record.addedNodes){
+              if(node.nodeType===3)translateTextNode(node);
+              else translateNode(node);
+              diagnoseMissingTranslations(node);
+            }
+          }else if(record.type==="characterData"){
+            translateTextNode(record.target);
+            diagnoseMissingTranslations(record.target.parentElement||document.body);
+          }else if(record.type==="attributes"){
+            translateAttribute(record.target,record.attributeName);
+          }
+        }
+      });
     });
-    observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+    observer.observe(document.body,{
+      childList:true,subtree:true,characterData:true,characterDataOldValue:true,
+      attributes:true,attributeOldValue:true,attributeFilter:translatedAttributes
+    });
   }
   window.PartsMarketI18n={
     get language(){return current},
     setLanguage:apply,
     t(value){return translateValue(value,current)},
-    refresh(){translateNode(document.body)}
+    refresh(){translateNode(document.body);diagnoseMissingTranslations(document.body)}
   };
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});
+  else mount();
 })();
