@@ -219,57 +219,23 @@ async function saveCategory(e){
 async function deleteCategory(name){const children=categories.filter(c=>c.parent_name===name),assigned=products.filter(p=>p.category===name);if(children.length||assigned.length)return toast('এই Category-তে '+(children.length?'Sub-category':'')+(children.length&&assigned.length?' ও ':'')+(assigned.length?assigned.length+'টি Product':'')+' যুক্ত আছে। আগে এগুলো অন্য Category-তে সরান; কোনো তথ্য মুছে ফেলা হয়নি।');if(!confirm('"'+name+'" Category মুছবেন?'))return;const {error}=await db.from('categories').delete().eq('name',name);if(error)return toast('Category মুছতে সমস্যা: '+error.message);await refresh();toast('Category মুছে ফেলা হয়েছে।')}
 function clearVariantEditor(){const list=$('variantsList');if(list)list.innerHTML=''}
 function addVariantRow(v={}){const list=$('variantsList');if(!list)return;const row=document.createElement('div');row.className='variant-editor-row';row.dataset.images=JSON.stringify(Array.isArray(v.images)?v.images:[]);row.innerHTML='<div class="variant-editor-fields"><label>Colour Name<input class="variant-name" required maxlength="40" placeholder="যেমন: Red" value="'+esc(v.name||'')+'"></label><label>দাম (৳) <small>ঐচ্ছিক</small><input class="variant-price" type="number" min="0" step="1" value="'+(v.price??'')+'" placeholder="খালি রাখলে মূল দাম"></label><label>স্টক <small>ঐচ্ছিক</small><input class="variant-stock" type="number" min="0" step="1" value="'+(v.stock??'')+'" placeholder="খালি রাখলে মূল স্টক"></label></div><label class="variant-image-label">এই Colour-এর ছবি (একাধিক নির্বাচন করা যাবে)<input class="variant-image-files" type="file" accept="image/*" multiple></label><div class="variant-selected-preview"></div><div class="variant-existing-images"></div><button type="button" class="variant-remove">এই Colour বাদ দিন</button>';const preview=row.querySelector('.variant-existing-images');const images=Array.isArray(v.images)?v.images:[];preview.innerHTML=images.map((url,i)=>'<div class="variant-existing-item"><img src="'+esc(url)+'" alt="বর্তমান Colour ছবি"><small>আগের ছবি</small><button type="button" data-edit-variant-existing="'+esc(url)+'" data-photo-index="'+i+'">Edit</button></div>').join('')+(images.length?'<small>আগের ছবি সংরক্ষিত থাকবে।</small>':'');row.querySelector('.variant-remove').onclick=()=>row.remove();list.appendChild(row);bindVariantPhotoEditors(row)}
-async function prepareProductImage(file){
-  const type=file.type||'';
-  if(!type.startsWith('image/'))throw new Error('শুধু JPG, PNG অথবা WebP ছবির ফাইল নির্বাচন করুন।');
-  let source=null,bitmap=null,objectUrl=null;
-  try{
-    if(typeof createImageBitmap==='function'){
-      try{bitmap=await createImageBitmap(file);source=bitmap}catch(_){}
-    }
-    if(!source){
-      objectUrl=URL.createObjectURL(file);
-      source=await new Promise((resolve,reject)=>{
-        const img=new Image();
-        img.onload=()=>resolve(img);
-        img.onerror=()=>reject(new Error('ছবিটি খোলা যাচ্ছে না। অন্য ছবি নির্বাচন করুন।'));
-        img.src=objectUrl;
-      });
-    }
-    const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
-    if(!width||!height)throw new Error('ছবির সাইজ পড়া যাচ্ছে না।');
-    const scale=Math.min(1,1600/Math.max(width,height));
-    const canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(width*scale));
-    canvas.height=Math.max(1,Math.round(height*scale));
-    const ctx=canvas.getContext('2d');
-    if(!ctx)throw new Error('ছবি প্রসেস করার সুবিধা পাওয়া যাচ্ছে না।');
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(source,0,0,canvas.width,canvas.height);
-    const blob=await new Promise((resolve,reject)=>{
-      if(typeof canvas.toBlob==='function'){
-        canvas.toBlob(result=>result?resolve(result):reject(new Error('ছবি কমপ্রেস করা যায়নি।')),'image/jpeg',0.82);
-      }else{
-        try{
-          const dataUrl=canvas.toDataURL('image/jpeg',0.82);
-          const binary=atob(dataUrl.split(',')[1]),bytes=new Uint8Array(binary.length);
-          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-          resolve(new Blob([bytes],{type:'image/jpeg'}));
-        }catch(err){reject(err)}
-      }
-    });
-    return{blob,ext:'jpg',contentType:'image/jpeg'};
-  }catch(err){
-    if(file.size<=5*1024*1024&&type.startsWith('image/')){
-      const ext=type==='image/png'?'png':type==='image/webp'?'webp':type==='image/gif'?'gif':'jpg';
-      return{blob:file,ext,contentType:type};
-    }
-    throw new Error(err.message||'ছবিটি প্রসেস করা যাচ্ছে না। JPG/PNG/WebP ছবি ব্যবহার করুন।');
-  }finally{
-    bitmap?.close?.();
-    if(objectUrl)URL.revokeObjectURL(objectUrl);
+async function prepareProductImage(file,options={}){
+  const optimizer=window.PMImageOptimizer;
+  if(!optimizer||typeof optimizer.optimize!=="function"){
+    throw new Error("Image optimizer লোড হয়নি। নিরাপত্তার জন্য Original ছবি আপলোড বন্ধ রাখা হয়েছে। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।");
   }
-}async function uploadVariantImage(file){if(!file.type.startsWith('image/'))throw new Error('শুধু ছবির ফাইল নির্বাচন করুন।');const prepared=await prepareProductImage(file),path='variants/'+crypto.randomUUID()+'.'+prepared.ext;const up=await db.storage.from('product-images').upload(path,prepared.blob,{upsert:false,contentType:prepared.contentType});if(up.error)throw up.error;return db.storage.from('product-images').getPublicUrl(path).data.publicUrl}
+  const result=await optimizer.optimize(file,options);
+  const ext=result.file.name.split(".").pop().toLowerCase();
+  return{
+    blob:result.file,
+    ext,
+    contentType:result.file.type,
+    originalSize:result.originalSize,
+    optimizedSize:result.optimizedSize,
+    compressed:result.compressed
+  };
+}
+async function uploadVariantImage(file){if(!file.type.startsWith('image/'))throw new Error('শুধু ছবির ফাইল নির্বাচন করুন।');const prepared=await prepareProductImage(file),path='variants/'+crypto.randomUUID()+'.'+prepared.ext;const up=await db.storage.from('product-images').upload(path,prepared.blob,{upsert:false,contentType:prepared.contentType});if(up.error)throw up.error;return db.storage.from('product-images').getPublicUrl(path).data.publicUrl}
 function clearGallerySelection(){selectedGalleryFiles.forEach(x=>{if(x.preview)URL.revokeObjectURL(x.preview)});selectedGalleryFiles=[];const picker=$('galleryPicker');if(picker)picker.value='';renderGalleryPreview()}function renderGalleryPreview(){const preview=$('galleryPreview');preview.innerHTML=selectedGalleryFiles.map((x,i)=>'<div class="gallery-thumb" draggable="true" data-new-gallery-card="'+i+'"><img src="'+x.preview+'" alt="নির্বাচিত ছবি"><small>নতুন ছবি '+(i+1)+'</small><button type="button" data-gallery-up="'+i+'" '+(i===0?'disabled':'')+'>↑ আগে</button><button type="button" data-gallery-down="'+i+'" '+(i===selectedGalleryFiles.length-1?'disabled':'')+'>↓ পরে</button><button type="button" data-gallery-edit="'+i+'">✎ Edit</button><button type="button" data-gallery-remove="'+i+'">✕ বাদ দিন</button></div>').join('');const count=selectedGalleryFiles.length;const note=$('gallerySelectionCount');if(note)note.textContent=count?count.toLocaleString('en-US')+'টি ছবি নির্বাচিত':'এখনো কোনো ছবি নির্বাচন করা হয়নি';preview.querySelectorAll('[data-gallery-remove],[data-gallery-up],[data-gallery-down]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.galleryRemove??b.dataset.galleryUp??b.dataset.galleryDown);if(b.hasAttribute('data-gallery-remove')){const item=selectedGalleryFiles.splice(i,1)[0];if(item?.preview)URL.revokeObjectURL(item.preview)}else{const to=b.hasAttribute('data-gallery-up')?i-1:i+1;if(to<0||to>=selectedGalleryFiles.length)return;[selectedGalleryFiles[i],selectedGalleryFiles[to]]=[selectedGalleryFiles[to],selectedGalleryFiles[i]]}renderGalleryPreview()});preview.querySelectorAll('[data-gallery-edit]').forEach(b=>b.onclick=()=>attachGalleryEditor(selectedGalleryFiles[Number(b.dataset.galleryEdit)].file,Number(b.dataset.galleryEdit)));preview.querySelectorAll('[data-new-gallery-card]').forEach(card=>{card.ondragstart=e=>{e.dataTransfer.setData('text/plain',card.dataset.newGalleryCard);e.dataTransfer.effectAllowed='move'};card.ondragover=e=>{e.preventDefault();card.classList.add('drag-over')};card.ondragleave=()=>card.classList.remove('drag-over');card.ondrop=e=>{e.preventDefault();card.classList.remove('drag-over');const from=Number(e.dataTransfer.getData('text/plain')),to=Number(card.dataset.newGalleryCard);if(from===to||!selectedGalleryFiles[from]||!selectedGalleryFiles[to])return;const [moved]=selectedGalleryFiles.splice(from,1);selectedGalleryFiles.splice(to,0,moved);renderGalleryPreview()}})}async function uploadImagesWithLimit(files,limit=3){const results=new Array(files.length);let next=0;async function worker(){while(next<files.length){const index=next++;results[index]=await uploadVariantImage(files[index])}}await Promise.all(Array.from({length:Math.min(limit,files.length)},()=>worker()));return results}function editProduct(id){const p=products.find(x=>String(x.id)===String(id)),f=$('productForm');clearGallerySelection();f.elements.image.value='';for(const k of ['id','name','price','stock','category','description','youtube_video_url','facebook_video_url','tiktok_video_url','seo_title','seo_description','image_alt'])if(f.elements[k])f.elements[k].value=p[k]??'';setSelectedBikeModels(splitBikeModels(p.compatibility));f.dataset.productMedia=JSON.stringify([...new Set([p.image_url,...(Array.isArray(p.images)?p.images:[])].filter(Boolean))]);f.dataset.productMediaBefore=f.dataset.productMedia;f.dataset.oldMainImageUrl=p.image_url||'';pendingImageReplacements.clear();replacedStorageUrls.clear();$('mainImageEditor').textContent='';renderExistingProductImages();clearVariantEditor();const variants=Array.isArray(p.variants)&&p.variants.length?p.variants:(Array.isArray(p.colors)?p.colors.map(name=>({name,price:p.price,stock:p.stock,images:[]})):[]);variants.forEach(v=>addVariantRow(v));$('productFormTitle').textContent='পণ্য সম্পাদনা';f.hidden=false;page('products');f.scrollIntoView({behavior:'smooth'})}
 
 /* Product photo editor */
@@ -365,7 +331,7 @@ async function loadLoginHistory(){if(!isMainAdmin)return;const list=$('loginHist
  };
  list.innerHTML=data?.length?'<div class="audit-log-list">'+data.map(row=>'<article class="audit-log-row"><div class="audit-log-head"><b>'+esc(label[row.entity_type]||row.entity_type)+' #'+esc(row.entity_id||'—')+'</b><span>'+esc(label[row.action]||row.action)+'</span></div><div class="audit-log-meta"><span>কর্তা: '+esc(row.actor_email||'Unknown')+'</span><time>'+new Date(row.created_at).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'medium'})+'</time></div><details><summary>পরিবর্তনের বিবরণ</summary><div class="audit-change-list">'+details(row)+'</div></details></article>').join('')+'</div>':'<p class="muted">এখনো কোনো Product বা Order পরিবর্তনের রেকর্ড নেই।</p>';
 }async function loadStoreSettings(){const r=await db.from('store_settings').select('*').eq('id',1).maybeSingle();if(r.error){msg('settingsMsg','সেটিংস টেবিল তৈরি হয়নি। Supabase-এ store-settings.sql চালান।');return}const f=$('storeSettingsForm');if(!f)return;const s=r.data||{};for(const k of ['store_name','whatsapp_phone','facebook_url','youtube_url','tiktok_url','ticker_message'])f.elements[k].value=s[k]||'';f.elements.ticker_enabled.checked=s.ticker_enabled===true;$('logoPreview').innerHTML=s.logo_url?'<img src="'+esc(s.logo_url)+'" alt="Business logo">':'<span>লোগো প্রিভিউ</span>';f.dataset.logoUrl=s.logo_url||''}
-async function saveStoreSettings(e){e.preventDefault();const f=e.target,d=new FormData(f);msg('settingsMsg','সেভ হচ্ছে...');let logo_url=f.dataset.logoUrl||null;const file=f.elements.logo.files[0];if(file){if(file.size>5*1024*1024)return msg('settingsMsg','লোগোর সাইজ ৫ MB-এর মধ্যে রাখুন।');const ext=file.name.split('.').pop().toLowerCase(),path='branding/logo-'+Date.now()+'.'+ext;const up=await db.storage.from('product-images').upload(path,file,{upsert:true,contentType:file.type});if(up.error)return msg('settingsMsg',up.error.message);logo_url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl}$('logoPreview').innerHTML=logo_url?'<img src="'+esc(logo_url)+'" alt="Business logo">':'<span>লোগো প্রিভিউ</span>';const row={id:1,store_name:d.get('store_name').trim(),whatsapp_phone:String(d.get('whatsapp_phone')||'').replace(/\D/g,''),logo_url,facebook_url:d.get('facebook_url').trim(),youtube_url:d.get('youtube_url').trim(),tiktok_url:d.get('tiktok_url').trim(),ticker_message:d.get('ticker_message').trim(),ticker_enabled:f.elements.ticker_enabled.checked,updated_at:new Date().toISOString()};const r=await db.from('store_settings').upsert(row,{onConflict:'id'});if(r.error)return msg('settingsMsg',r.error.message);f.dataset.logoUrl=logo_url||'';f.elements.logo.value='';msg('settingsMsg','সেটিংস সফলভাবে সেভ হয়েছে। নিউজ টিকারসহ পরিবর্তন ওয়েবসাইট রিফ্রেশ করলে দেখা যাবে।');toast('ব্র্যান্ডিং ও নিউজ টিকার আপডেট হয়েছে')}
+async function saveStoreSettings(e){e.preventDefault();const f=e.target,d=new FormData(f);msg('settingsMsg','সেভ হচ্ছে...');let logo_url=f.dataset.logoUrl||null;const file=f.elements.logo.files[0];if(file){if(file.size>5*1024*1024)return msg('settingsMsg','লোগোর সাইজ ৫ MB-এর মধ্যে রাখুন।');let prepared;try{prepared=await prepareProductImage(file,{preserveTransparency:true})}catch(error){return msg('settingsMsg','লোগো কমপ্রেস হয়নি; আপলোড বন্ধ করা হয়েছে: '+(error.message||String(error)))}const path='branding/logo-'+Date.now()+'.'+prepared.ext;const up=await db.storage.from('product-images').upload(path,prepared.blob,{upsert:true,contentType:prepared.contentType});if(up.error)return msg('settingsMsg',up.error.message);logo_url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl}$('logoPreview').innerHTML=logo_url?'<img src="'+esc(logo_url)+'" alt="Business logo">':'<span>লোগো প্রিভিউ</span>';const row={id:1,store_name:d.get('store_name').trim(),whatsapp_phone:String(d.get('whatsapp_phone')||'').replace(/\D/g,''),logo_url,facebook_url:d.get('facebook_url').trim(),youtube_url:d.get('youtube_url').trim(),tiktok_url:d.get('tiktok_url').trim(),ticker_message:d.get('ticker_message').trim(),ticker_enabled:f.elements.ticker_enabled.checked,updated_at:new Date().toISOString()};const r=await db.from('store_settings').upsert(row,{onConflict:'id'});if(r.error)return msg('settingsMsg',r.error.message);f.dataset.logoUrl=logo_url||'';f.elements.logo.value='';msg('settingsMsg','সেটিংস সফলভাবে সেভ হয়েছে। নিউজ টিকারসহ পরিবর্তন ওয়েবসাইট রিফ্রেশ করলে দেখা যাবে।');toast('ব্র্যান্ডিং ও নিউজ টিকার আপডেট হয়েছে')}
 $('couponForm').onsubmit=saveCoupon;$('bikeModelForm').onsubmit=saveBikeModel;$('resetBikeModel').onclick=resetBikeModelForm;$('refreshBikeModels').onclick=async()=>{await refresh();toast('Bike Models আপডেট হয়েছে')};$('resetCoupon').onclick=resetCouponForm;$('refreshCoupons').onclick=refresh;$('reportPeriod').onchange=renderReports;$('exportReport').onclick=exportReportCSV;$('storeSettingsForm').onsubmit=saveStoreSettings;$('loginForm').onsubmit=login;$('refreshLoginHistory').onclick=loadLoginHistory;$('refreshActivityLog').onclick=loadActivityLog;if($('addGalleryImage')&&$('galleryPicker')){$('addGalleryImage').onclick=()=>$('galleryPicker').click();$('galleryPicker').onchange=e=>{const files=Array.from(e.target.files||[]);let added=0,skipped=0;files.forEach(file=>{if(!file.type.startsWith('image/')){skipped++;return}const duplicate=selectedGalleryFiles.some(x=>x.file.name===file.name&&x.file.size===file.size&&x.file.lastModified===file.lastModified);if(duplicate){skipped++;return}selectedGalleryFiles.push({file,preview:URL.createObjectURL(file)});added++});renderGalleryPreview();if(skipped)toast(added+'টি ছবি যোগ হয়েছে, '+skipped+'টি বাদ (ভুল ফাইল/ডুপ্লিকেট)।');else if(added)toast(added+'টি ছবি একসঙ্গে যোগ হয়েছে।');e.target.value='';};}async function quickAddProductCategory(){
  const raw=prompt('নতুন ক্যাটাগরির নাম লিখুন:');if(raw===null)return;
  const name=raw.trim();if(!name)return toast('ক্যাটাগরির নাম লিখুন।');
