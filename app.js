@@ -214,7 +214,7 @@ function syncStoredProductReferences(){
   const image=(selected?.images||[]).find(Boolean)||product.image_url||product.image||(product.images||[]).find(Boolean)||"";
   return [{...item,name:product.name,image}];
  });
- cart=syncItems(cart);writeStoredValue("pm_cart",cart);
+ cart=syncItems(cart);writeStoredValue("pm_cart",cart);renderCart();
  wishlistIds=wishlistIds.map(String).filter(id=>byId.has(id));writeStoredValue("pm_wishlist",wishlistIds);
  compareIds=compareIds.map(String).filter(id=>byId.has(id)).slice(0,3);writeStoredValue("pm_compare",compareIds);
  let recent=[];try{recent=JSON.parse(localStorage.getItem("pm_recently_viewed")||"[]").map(String)}catch{}
