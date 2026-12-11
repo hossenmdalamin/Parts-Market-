@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn">
+<html lang="bn-BD">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="./language.css?v=strict-bilingual-v2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config-loader.js"></script>
-  <script src="./i18n.js?v=strict-bilingual-v2"></script>
+  <script src="./i18n.js?v=bilingual-stable-v3"></script>
 </head>
 <body>
   <div class="topline"><span class="topline-message">ঢাকাসহ সারা বাংলাদেশে ডেলিভারি • অর্ডার সহায়তা: 01954 191730</span></div>
@@ -241,7 +241,7 @@
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch((error) => console.error("PWA service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=bilingual-stable-v3").catch((error) => console.error("PWA service worker registration failed:", error));
     });
   }
 </script>
