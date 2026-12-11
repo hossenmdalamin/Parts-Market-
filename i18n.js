@@ -300,6 +300,12 @@
     success:{bn:"সফল",en:"Success"},
     unknown:{bn:"অজানা",en:"Unknown"}
   };
+  const statusLookup=Object.create(null);
+  for(const [key,labels] of Object.entries(statusLabels)){
+    statusLookup[key]=labels;
+    statusLookup[labels.en.toLowerCase().replace(/[\\s-]+/g,"_")]=labels;
+    statusLookup[labels.bn.toLowerCase().replace(/[\\s-]+/g,"_")]=labels;
+  }
   let current="bn",observer=null,queued=false;
   const textStates=new WeakMap();
   const attributeStates=new WeakMap();
@@ -352,7 +358,7 @@
   function translateValue(value,target){
     const raw=String(value??""),key=clean(raw);
     const statusKey=key.toLowerCase().replace(/[\s-]+/g,"_");
-    const status=statusLabels[statusKey];
+    const status=statusLookup[statusKey];
     if(status)return preserveEdges(raw,status[target]);
     const mapped=(maps[target]||{})[key];
     let result=raw;
