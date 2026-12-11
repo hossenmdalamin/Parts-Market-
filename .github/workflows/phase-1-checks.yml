@@ -15,6 +15,8 @@ on:
       - "product-share.css"
       - "i18n.js"
       - "language.css"
+      - "image-optimizer.js"
+      - "tests/image-optimizer-contract.cjs"
       - "sw.js"
       - "track.html"
       - "track.js"
@@ -44,6 +46,8 @@ on:
       - "product-share.css"
       - "i18n.js"
       - "language.css"
+      - "image-optimizer.js"
+      - "tests/image-optimizer-contract.cjs"
       - "sw.js"
       - "track.html"
       - "track.js"
@@ -83,6 +87,7 @@ jobs:
           node --check track.js
           node --check ticker.js
           node --check i18n.js
+          node --check image-optimizer.js
           node --check sw.js
           node --input-type=module --check < worker.js
           node --input-type=module --check < functions/_middleware.js
@@ -91,6 +96,8 @@ jobs:
           node --input-type=module --check < functions/api/resolve-tiktok.js
       - name: Run bilingual language engine contract checks
         run: node tests/i18n-contract.cjs
+      - name: Run shared image optimizer contract checks
+        run: node tests/image-optimizer-contract.cjs
       - name: Run checkout RPC and abuse-protection contract checks
         run: node tests/checkout-contract-check.cjs
       - name: Run admin email OTP MFA contract checks
