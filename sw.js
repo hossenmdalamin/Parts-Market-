@@ -1,4 +1,4 @@
-const CACHE_NAME = "parts-market-pwa-product-media-cleanup-v2";
+const CACHE_NAME = "parts-market-pwa-image-optimizer-v1-product-media-cleanup-v2";
 const APP_SHELL = [
   "./index.html",
   "./track.html",
