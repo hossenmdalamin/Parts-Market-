@@ -122,7 +122,8 @@
             files.push({
               path: prefix ? prefix + entry.name : entry.name,
               created_at: entry.created_at || entry.updated_at || null,
-              size: Number(entry.metadata?.size || 0)
+              size: Number(entry.metadata?.size || 0),
+              mimetype: String(entry.metadata?.mimetype || "").toLowerCase()
             });
           }
         }
@@ -141,8 +142,9 @@
     const [files, livePaths] = await Promise.all([listAllFiles(db), fetchLivePaths(db, supabaseUrl)]);
     const cutoff = Date.now() - gracePeriodMs;
     const orphaned = [];
-    let liveCount = 0, skippedRecent = 0, skippedUnknownDate = 0, liveBytes = 0;
+    let liveCount = 0, skippedRecent = 0, skippedUnknownDate = 0, skippedNonImages = 0, liveBytes = 0;
     for (const file of files) {
+      if (!file.mimetype.startsWith("image/")) { skippedNonImages += 1; continue; }
       if (livePaths.has(file.path)) { liveCount += 1; liveBytes += file.size; continue; }
       const createdAt = file.created_at ? Date.parse(file.created_at) : NaN;
       if (!Number.isFinite(createdAt)) { skippedUnknownDate += 1; continue; }
@@ -155,6 +157,7 @@
       liveBytes,
       skippedRecent,
       skippedUnknownDate,
+      skippedNonImages,
       orphaned,
       orphanedBytes: orphaned.reduce((sum, file) => sum + file.size, 0)
     };
