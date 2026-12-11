@@ -235,14 +235,15 @@
   <div class="toast" id="toast"></div>
   <script src="./ticker.js?v=news-ticker-20261122"></script>
   <script src="./image-optimizer.js?v=image-opt-v1"></script>
-  <script src="./app.js?v=product-action-row-v1"></script>
+  <script src="./product-media-cleanup.js?v=media-cleanup-v1"></script>
+  <script src="./app.js?v=product-media-cleanup-v1"></script>
   <script src="./growth-storefront.js?v=20261204"></script>
   <script src="./store-growth.js?v=20261204"></script>
 
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=image-optimizer-v1").catch((error) => console.error("PWA service worker registration failed:", error));
+      navigator.serviceWorker.register("./sw.js?v=product-media-cleanup-v2").catch((error) => console.error("PWA service worker registration failed:", error));
     });
   }
 </script>

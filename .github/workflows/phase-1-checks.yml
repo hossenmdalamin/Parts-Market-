@@ -16,7 +16,9 @@ on:
       - "i18n.js"
       - "language.css"
       - "image-optimizer.js"
+      - "product-media-cleanup.js"
       - "tests/image-optimizer-contract.cjs"
+      - "tests/product-media-cleanup-contract.cjs"
       - "sw.js"
       - "track.html"
       - "track.js"
@@ -47,7 +49,9 @@ on:
       - "i18n.js"
       - "language.css"
       - "image-optimizer.js"
+      - "product-media-cleanup.js"
       - "tests/image-optimizer-contract.cjs"
+      - "tests/product-media-cleanup-contract.cjs"
       - "sw.js"
       - "track.html"
       - "track.js"
@@ -88,6 +92,7 @@ jobs:
           node --check ticker.js
           node --check i18n.js
           node --check image-optimizer.js
+          node --check product-media-cleanup.js
           node --check sw.js
           node --input-type=module --check < worker.js
           node --input-type=module --check < functions/_middleware.js
@@ -98,6 +103,8 @@ jobs:
         run: node tests/i18n-contract.cjs
       - name: Run shared image optimizer contract checks
         run: node tests/image-optimizer-contract.cjs
+      - name: Run product media cleanup contract checks
+        run: node tests/product-media-cleanup-contract.cjs
       - name: Run checkout RPC and abuse-protection contract checks
         run: node tests/checkout-contract-check.cjs
       - name: Run admin email OTP MFA contract checks
