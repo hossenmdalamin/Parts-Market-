@@ -44,7 +44,13 @@ function mockDb({ productRows, logoUrl, failProducts = false, failList = false }
   const db = {
     from(table) {
       if (table === "products") return {
-        select() { return { range: async () => failProducts ? { data: null, error: { message: "query blocked" } } : { data: products, error: null } }; }
+        select() {
+          const chain = {
+            order() { return chain; },
+            range: async () => failProducts ? { data: null, error: { message: "query blocked" } } : { data: products, error: null }
+          };
+          return chain;
+        }
       };
       if (table === "store_settings") {
         const chain = {
