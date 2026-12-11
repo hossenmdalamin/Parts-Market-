@@ -1,10 +1,12 @@
-const CACHE_NAME = "parts-market-pwa-phase1-v1";
+const CACHE_NAME = "parts-market-pwa-bilingual-v3";
 const APP_SHELL = [
   "./index.html",
   "./track.html",
   "./styles.css",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./i18n.js?v=bilingual-stable-v3",
+  "./language.css?v=strict-bilingual-v2"
 ];
 
 self.addEventListener("install", (event) => {
