@@ -57,7 +57,7 @@ async function main() {
     // Global Bengali/English switcher: default, live switching, persistence and page coverage.
     await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
     await page.locator("#pmLanguageSwitcher").waitFor();
-    assert.equal(await page.locator("html").getAttribute("lang"), "bn", "default language should be Bengali");
+    assert.equal(await page.locator("html").getAttribute("lang"), "bn-BD", "default language should be Bengali (Bangladesh locale)");
     assert.equal((await page.locator("#searchBtn").innerText()).trim(), "খুঁজুন", "home page should start in Bengali");
     await page.locator("#pmLanguageEn").click();
     await page.waitForFunction(() => document.documentElement.lang === "en");
@@ -72,7 +72,7 @@ async function main() {
       assert.equal(await page.locator("html").getAttribute("lang"), "en", path + " should remember English");
     }
     await page.locator("#pmLanguageBn").click();
-    await page.waitForFunction(() => document.documentElement.lang === "bn");
+    await page.waitForFunction(() => document.documentElement.lang === "bn-BD");
     assert.deepEqual(failures, [], "language switching should not throw uncaught JavaScript errors");
 
     await page.setViewportSize({ width: 390, height: 844 });
