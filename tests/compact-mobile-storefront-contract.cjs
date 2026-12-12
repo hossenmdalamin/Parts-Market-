@@ -5,8 +5,11 @@ const app=fs.readFileSync("app.js","utf8");
 const css=fs.readFileSync("styles.css","utf8");
 const sw=fs.readFileSync("sw.js","utf8");
 
-for(const id of ["whatsappContactLink","callContactLink","socialLinks","pmCategoryOpen","pmCategoryDialog","mobileHomeOpen","mobileCatalogueOpen","mobileSearchOpen","mobileCartOpen","mobileAccountOpen"]){
-  assert.equal((index.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,`Expected one #${id} in the storefront.`);
+for(const id of ["whatsappContactLink","callContactLink","socialLinks","mobileHomeOpen","mobileCatalogueOpen","mobileSearchOpen","mobileCartOpen","mobileAccountOpen"]){
+  assert.equal((index.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,`Expected one #${id} in index.html.`);
+}
+for(const id of ["pmCategoryOpen","pmCategoryDialog"]){
+  assert.equal((app.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,`Expected one dynamically-rendered #${id} in app.js.`);
 }
 assert.match(index,/class="top-contact-strip"[\s\S]*?class="contact-action-links"/);
 assert.match(index,/class="pm-mobile-bottom-nav"/);
