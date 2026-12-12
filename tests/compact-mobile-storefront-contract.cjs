@@ -1,0 +1,29 @@
+const fs=require("node:fs");
+const assert=require("node:assert/strict");
+const index=fs.readFileSync("index.html","utf8");
+const app=fs.readFileSync("app.js","utf8");
+const css=fs.readFileSync("styles.css","utf8");
+const sw=fs.readFileSync("sw.js","utf8");
+
+for(const id of ["whatsappContactLink","callContactLink","socialLinks","pmCategoryOpen","pmCategoryDialog","mobileHomeOpen","mobileCatalogueOpen","mobileSearchOpen","mobileCartOpen","mobileAccountOpen"]){
+  assert.equal((index.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,`Expected one #${id} in the storefront.`);
+}
+assert.match(index,/class="top-contact-strip"[\s\S]*?class="contact-action-links"/);
+assert.match(index,/class="pm-mobile-bottom-nav"/);
+assert.match(app,/class="pm-category-quick-nav"/);
+assert.match(app,/data-quick-category/);
+assert.match(app,/data-open-categories/);
+assert.match(app,/const quickNav=\$("pmCategoryQuickNav")/);
+assert.match(app,/getCategoryDescendants\(activeCategory\)/);
+assert.match(app,/pm-category-dialog/);
+assert.match(css,/\.hero\.hero-premium/);
+assert.match(css,/\.pm-category-quick-nav/);
+assert.match(css,/\.top-contact-strip\{[\s\S]*?position:fixed/);
+assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(css,/env\(safe-area-inset-bottom/);
+assert.match(css,/\.pm-mobile-bottom-nav/);
+assert.match(css,/\.product-image\{height:clamp\(132px,40vw,156px\)/);
+assert.match(sw,/parts-market-pwa-compact-mobile-demo2-v1/);
+assert.match(index,/styles\.css\?v=compact-mobile-demo2-v1/);
+assert.match(index,/app\.js\?v=compact-mobile-demo2-v1/);
+console.log("PASS: compact mobile header, mini hero, horizontal category quick-nav, preserved category drawer, floating contacts, bottom navigation, safe-area spacing and versioned PWA assets.");
