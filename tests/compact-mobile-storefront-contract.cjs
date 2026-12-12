@@ -27,7 +27,7 @@ assert.match(css,/env\(safe-area-inset-bottom/);
 assert.match(css,/\.pm-mobile-bottom-nav/);
 assert.match(css,/\.product-image\{height:clamp\(132px,40vw,156px\)/);
 assert.match(css,/Mobile search and bike-filter overflow fix/);
-assert.match(css,/flex:0 0 58px/);
+assert.match(css,/flex:\s*0 0 58px/);
 assert.match(css,/grid-template-columns: minmax\(0, 1fr\) max-content/);
 assert.match(css,/overflow: visible/);
 assert.match(index,/placeholder="পার্টস বা বাইক মডেল খুঁজুন\.\.\."/);
