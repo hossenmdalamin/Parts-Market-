@@ -16,7 +16,7 @@ assert.match(index,/class="pm-mobile-bottom-nav"/);
 assert.match(app,/class="pm-category-quick-nav"/);
 assert.match(app,/data-quick-category/);
 assert.match(app,/data-open-categories/);
-assert.match(app,/const quickNav=\$("pmCategoryQuickNav")/);
+assert.match(app,/const quickNav=\$\("pmCategoryQuickNav"\)/);
 assert.match(app,/getCategoryDescendants\(activeCategory\)/);
 assert.match(app,/pm-category-dialog/);
 assert.match(css,/\.hero\.hero-premium/);
