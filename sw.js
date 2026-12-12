@@ -1,8 +1,8 @@
-const CACHE_NAME = "parts-market-pwa-compact-mobile-demo2-v1";
+const CACHE_NAME = "parts-market-pwa-compact-mobile-demo2-v2";
 const APP_SHELL = [
   "./index.html",
   "./track.html",
-  "./styles.css?v=compact-mobile-demo2-v1",
+  "./styles.css?v=compact-mobile-demo2-v2",
   "./manifest.json",
   "./icon.svg",
   "./i18n.js?v=bilingual-stable-v3",
