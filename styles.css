@@ -1271,3 +1271,123 @@ body[data-store-theme="dark"] .pm-mobile-bottom-nav{background:#10141b;border-co
   .contact-action-link>svg{width:16px;height:16px;flex-basis:16px}
   .contact-action-link b{font-size:8px}
 }
+
+/* Mobile search and bike-filter overflow fix */
+@media (max-width: 760px) {
+  .site-header > .search-wrap {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    overflow: hidden;
+  }
+  .site-header .search-symbol {
+    display: grid;
+    flex: 0 0 28px;
+    width: 28px;
+    place-items: center;
+    padding: 0;
+    font-size: 18px;
+  }
+  .site-header .search-wrap input {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+  .site-header .search-wrap button {
+    display: flex;
+    flex: 0 0 58px;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    min-width: 58px;
+    max-width: 58px;
+    padding: 0 7px;
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .site-header > .store-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    overscroll-behavior-x: auto;
+  }
+  .site-header > .store-filters .bike-selector-open {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .site-header > .store-filters .bike-selector-open > span:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    gap: 6px;
+  }
+  .site-header > .store-filters .bike-selector-open b {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .site-header > .store-filters .bike-selector-open > span:last-child {
+    flex: 0 0 auto;
+  }
+  .site-header > .store-filters .wishlist-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 6px 8px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
+  .site-header .search-wrap input {
+    padding-right: 5px;
+    padding-left: 5px;
+    font-size: 10px;
+  }
+  .site-header .search-wrap button {
+    flex-basis: 56px;
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+  .site-header > .store-filters {
+    gap: 5px;
+  }
+  .site-header > .store-filters .wishlist-toggle {
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 9px;
+  }
+}
