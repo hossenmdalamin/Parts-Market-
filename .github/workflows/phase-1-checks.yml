@@ -9,6 +9,8 @@ on:
       - "admin.html"
       - "admin.css"
       - "index.html"
+      - "styles.css"
+      - "tests/compact-mobile-storefront-contract.cjs"
       - "product.html"
       - "product.js"
       - "product-seo.js"
@@ -42,6 +44,8 @@ on:
       - "admin.html"
       - "admin.css"
       - "index.html"
+      - "styles.css"
+      - "tests/compact-mobile-storefront-contract.cjs"
       - "product.html"
       - "product.js"
       - "product-seo.js"
@@ -111,5 +115,7 @@ jobs:
         run: node tests/admin-email-otp-mfa-contract.cjs
       - name: Run Phase 1 security and storage regression checks
         run: node tests/phase-1-static-check.cjs
+      - name: Run compact mobile storefront contract checks
+        run: node tests/compact-mobile-storefront-contract.cjs
       - name: Run SEO, product sharing, performance and backup contract checks
         run: node tests/seo-performance-contract.cjs
